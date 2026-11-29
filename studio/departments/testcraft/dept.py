@@ -369,3 +369,110 @@ def shots(ctx, p):
     if unseen: ctx.note("not seen (never judged): " + "; ".join(unseen[:8]))
     return {"outputs": outs, "checks": checks, "reached": len(reached), "not_seen": unseen}
 ACTIONS["shots"] = shots
+
+
+# ───────────────────────── silhouettes ─────────────────────────
+SIL_EXT = (".png", ".webp")
+
+
+def silhouette_mask(path, size=64, alpha_threshold=0.25):
+    """A sprite's silhouette, normalised so two sprites can be compared whatever their pose on the canvas:
+    the opaque pixels (or, for an image without alpha, everything unlike its corner colour), turned so the
+    longest axis lies horizontal, cropped to the shape and fitted into a size×size square (aspect kept)."""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    a = np.asarray(im, float) / 255
+    if a[..., 3].min() < 0.99:
+        m = a[..., 3] > alpha_threshold
+    else:   # no transparency: the background is whatever colour the corners are
+        bg = np.median(np.concatenate([a[0, 0:1, :3], a[0, -1:, :3], a[-1, 0:1, :3], a[-1, -1:, :3]]), 0)
+        m = np.abs(a[..., :3] - bg).sum(-1) > 0.12
+    ys, xs = np.nonzero(m)
+    if len(xs) < 8: return None
+    # principal axis → horizontal
+    cx, cy = xs.mean(), ys.mean()
+    cov = np.cov(np.stack([xs - cx, ys - cy]))
+    ang = float(np.degrees(np.arctan2(*np.linalg.eigh(cov)[1][:, -1][::-1])))
+    mi = Image.fromarray((m * 255).astype(np.uint8)).rotate(ang, resample=Image.BILINEAR, expand=True)
+    mm = np.asarray(mi) > 127
+    ys, xs = np.nonzero(mm)
+    mm = mm[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = mm.shape; k = size / max(h, w)
+    small = Image.fromarray((mm * 255).astype(np.uint8)).resize((max(1, round(w * k)), max(1, round(h * k))), Image.BILINEAR)
+    out = np.zeros((size, size), bool); sa = np.asarray(small) > 127
+    oy, ox = (size - sa.shape[0]) // 2, (size - sa.shape[1]) // 2
+    out[oy:oy + sa.shape[0], ox:ox + sa.shape[1]] = sa
+    return out
+
+
+def silhouette_similarity(a, b):
+    """Intersection over union of two normalised silhouettes, at the best of the four ways one can be laid on the other
+    (as drawn, mirrored, flipped, turned around), so a creature facing left still matches itself facing right."""
+    best = 0.0
+    for v in (b, b[:, ::-1], b[::-1, :], b[::-1, ::-1]):
+        inter = np.logical_and(a, v).sum(); uni = np.logical_or(a, v).sum()
+        best = max(best, float(inter) / max(1, uni))
+    return best
+
+
+def _sil_set(ctx, folder, size, thr):
+    names, masks = [], []
+    for f in sorted(os.listdir(folder)):
+        if not f.lower().endswith(SIL_EXT): continue
+        m = silhouette_mask(os.path.join(folder, f), size, thr)
+        if m is None: ctx.note(f"{f}: nothing opaque enough to outline; skipped"); continue
+        names.append(os.path.splitext(f)[0]); masks.append(m)
+    n = len(names)
+    S = np.eye(n)
+    for i in range(n):
+        for j in range(i + 1, n): S[i, j] = S[j, i] = silhouette_similarity(masks[i], masks[j])
+    pairs = sorted(([names[i], names[j], round(S[i, j], 4)] for i in range(n) for j in range(i + 1, n)), key=lambda t: -t[2])
+    nearest = {names[i]: (names[int(np.argmax(np.where(np.arange(n) == i, -1, S[i])))] if n > 1 else None, round(float(np.max(np.where(np.arange(n) == i, -1, S[i]))), 4) if n > 1 else 0.0) for i in range(n)}
+    distinct = {k: round(1 - v[1], 4) for k, v in nearest.items()}
+    return {"names": names, "masks": masks, "pairs": pairs, "nearest": nearest, "distinctness": distinct,
+            "mean_distinctness": round(float(np.mean(list(distinct.values()))), 4) if distinct else 0.0}
+
+
+def _sil_sheet(path, names, masks, cols=8, cell=96):
+    from PIL import Image, ImageDraw
+    rows = max(1, -(-len(names) // cols))
+    im = Image.new("RGB", (cols * cell, rows * (cell + 14)), (246, 247, 249)); d = ImageDraw.Draw(im)
+    for k, (nm, m) in enumerate(zip(names, masks)):
+        x, y = (k % cols) * cell, (k // cols) * (cell + 14)
+        tile = Image.fromarray(np.where(m, 30, 246).astype(np.uint8)).resize((cell - 8, cell - 8), Image.NEAREST).convert("RGB")
+        im.paste(tile, (x + 4, y + 4)); d.text((x + 4, y + cell - 2), nm[:15], fill=(60, 66, 80))
+    im.save(path); return path
+
+
+def silhouettes(ctx, p):
+    """How alike are these creatures, or sprites, in outline alone? Each sprite's silhouette is normalised for
+    position, rotation, scale and facing, every pair is compared, and the run reports the most alike pairs, each
+    sprite's distinctness (1 − its similarity to its nearest neighbour) and a contact sheet of the silhouettes.
+    With `baseline`, the same measurement on an earlier set shows whether a redesign made the cast more distinct."""
+    ctx.used("studio_testcraft")
+    folder = ctx.need(p["folder"], "folder")
+    size, thr, limit = p["size"], p["alpha_threshold"], p["max_similarity"]
+    cur = _sil_set(ctx, folder, size, thr)
+    if len(cur["names"]) < 2: raise StudioError("need at least two sprites with an outline to compare", hint=f"folder: {folder}")
+    outs, checks = [], []
+    sheet = _sil_sheet(ctx.path("silhouettes.png"), cur["names"], cur["masks"]); outs.append({"path": sheet, "role": "contact_sheet", "format": "png"})
+    top = cur["pairs"][:p["top"]]
+    too_alike = [t for t in cur["pairs"] if t[2] > limit]
+    checks.append({"name": f"no two silhouettes more than {limit:.0%} alike", "ok": not too_alike, "detail": {"too_alike": too_alike[:20], "most_alike": top[:5]}})
+    result = {"count": len(cur["names"]), "mean_distinctness": cur["mean_distinctness"], "most_alike": top, "nearest": cur["nearest"], "distinctness": cur["distinctness"]}
+    sections = [{"title": "Silhouettes (normalised)", "data": {"mean_distinctness": cur["mean_distinctness"], "most_alike": top}, "images": [sheet]}]
+    if p.get("baseline"):
+        base = _sil_set(ctx, ctx.need(p["baseline"], "baseline"), size, thr)
+        common = sorted(set(base["names"]) & set(cur["names"]))
+        delta = {k: round(cur["distinctness"][k] - base["distinctness"][k], 4) for k in common}
+        bsheet = _sil_sheet(ctx.path("silhouettes_baseline.png"), base["names"], base["masks"]); outs.append({"path": bsheet, "role": "contact_sheet", "format": "png"})
+        result["baseline"] = {"count": len(base["names"]), "mean_distinctness": base["mean_distinctness"], "most_alike": base["pairs"][:p["top"]], "change_per_sprite": delta}
+        checks.append({"name": "the cast is at least as distinct as the baseline", "ok": cur["mean_distinctness"] >= base["mean_distinctness"],
+                       "detail": {"baseline": base["mean_distinctness"], "current": cur["mean_distinctness"]}})
+        sections.append({"title": "Baseline silhouettes", "data": result["baseline"], "images": [bsheet]})
+    jp = ctx.path("silhouettes.json"); json.dump(result, open(jp, "w"), indent=1); outs.append({"path": jp, "role": "report", "format": "json"})
+    outs.append({"path": _report(ctx, "Silhouette distinctness", sections, checks), "role": "report", "format": "html"})
+    return {"outputs": outs, "checks": checks, **result}
+
+
+ACTIONS["silhouettes"] = silhouettes
