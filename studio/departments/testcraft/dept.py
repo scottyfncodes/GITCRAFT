@@ -55,8 +55,9 @@ def _browser(ctx, p, steps=None, perf_ms=0, record=False):
                         timeout=120 + len(vps) * (60 + perf_ms / 1000) * max(1, p.get("cpu_throttle") or 1))["results"]
 
 
-def _report(ctx, title, sections, checks):
-    """Self-contained HTML report (screenshots inlined as data URIs, scaled)."""
+def _report(ctx, title, sections, checks, footer="Playwright + Chromium"):
+    """Self-contained HTML report (screenshots inlined as data URIs, scaled). A section shows `table` ({"head": [...],
+    "rows": [[...]]}) when it has one, else its `data` as JSON."""
     from PIL import Image
     import io
     def thumb(p):
@@ -68,14 +69,21 @@ def _report(ctx, title, sections, checks):
     body = ""
     for s in sections:
         imgs = "".join(f"<figure><img src='{thumb(i)}'><figcaption>{html.escape(os.path.basename(i))}</figcaption></figure>" for i in s.get("images", []) if os.path.exists(i))
-        body += f"<section><h2>{html.escape(s['title'])}</h2><pre>{html.escape(json.dumps(s.get('data', {}), indent=1, default=str)[:4000])}</pre><div class='g'>{imgs}</div></section>"
+        if s.get("table"):
+            tb = s["table"]; cell = lambda v: html.escape(v if isinstance(v, str) else json.dumps(v, default=str))
+            inner = ("<table class='t'><tr>" + "".join(f"<th>{cell(h)}</th>" for h in tb["head"]) + "</tr>"
+                     + "".join("<tr>" + "".join(f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in tb["rows"]) + "</table>") if tb["rows"] else "<p class='none'>none</p>"
+        else:
+            inner = f"<pre>{html.escape(json.dumps(s.get('data', {}), indent=1, default=str)[:4000])}</pre>"
+        body += f"<section><h2>{html.escape(s['title'])}</h2>{inner}<div class='g'>{imgs}</div></section>"
     page = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
 <style>body{{font:14px system-ui,sans-serif;margin:16px;background:#f6f7f9;color:#1d2330}}h1{{font-size:20px}}.badge{{padding:2px 8px;border-radius:4px;color:#fff;background:{'#1f8a4c' if ok else '#c0392b'}}}
 table{{border-collapse:collapse;width:100%;background:#fff}}td{{border-bottom:1px solid #e3e6ea;padding:6px;vertical-align:top}}tr.bad td:first-child{{color:#c0392b;font-weight:700}}tr.ok td:first-child{{color:#1f8a4c}}
 code{{font-size:12px;word-break:break-all}}section{{background:#fff;margin:16px 0;padding:12px;border-radius:6px}}pre{{font-size:12px;overflow:auto;max-height:240px;background:#f0f2f5;padding:8px}}
+.t th{{text-align:left;font-size:12px;color:#556;border-bottom:2px solid #e3e6ea;padding:6px}}.t td{{font-variant-numeric:tabular-nums}}section{{overflow-x:auto}}.none{{color:#889}}
 .g{{display:flex;flex-wrap:wrap;gap:8px}}figure{{margin:0;max-width:100%}}img{{max-width:100%;border:1px solid #ddd}}figcaption{{font-size:12px;color:#667}}</style></head>
 <body><h1>{html.escape(title)} <span class="badge">{'PASS' if ok else 'INCOMPLETE' if all(c.get('category') == 'unverified' for c in checks if not c['ok']) else 'FAIL'} {sum(c['ok'] for c in checks)}/{len(checks)}</span></h1><table>{rows}</table>{body}
-<p style="color:#889">GITCRAFT TestCraft · Playwright + Chromium</p></body></html>"""
+<p style="color:#889">GITCRAFT TestCraft · {html.escape(footer)}</p></body></html>"""
     path = ctx.path(f"{ctx.params.get('name') or ctx.action}_report.html"); open(path, "w").write(page); return path
 
 
@@ -480,3 +488,105 @@ def silhouettes(ctx, p):
 
 
 ACTIONS["silhouettes"] = silhouettes
+
+
+# ───────────────────────── playthroughs ─────────────────────────
+_pspec = _ilu.spec_from_file_location("gitcraft_testcraft_playthroughs", os.path.join(HERE, "playthroughs.py")); PT = _ilu.module_from_spec(_pspec); _pspec.loader.exec_module(PT)
+
+
+def _pt_run(proj, command, strategy, seed, seconds, out, timeout):
+    """One life through the project's own driver (its autopilot and rules), which writes a trace v1 to PT_OUT."""
+    env = dict(os.environ, PT_STRATEGY=str(strategy), PT_SEED=str(seed), PT_SECONDS=str(seconds), PT_OUT=out)
+    try:
+        r = subprocess.run(command, cwd=proj, env=env, capture_output=True, text=True, timeout=timeout)
+        return {"exit": r.returncode, "tail": (r.stdout[-300:] + r.stderr[-300:]).strip()}
+    except subprocess.TimeoutExpired:
+        return {"exit": None, "tail": f"timed out after {timeout} s"}
+
+
+def _pt_sections(sm):
+    """The report's tables: what a person reads first (bottlenecks, stuck lives, stalls), then each strategy."""
+    mm = lambda s: "–" if s is None else f"{s / 60:.1f}"
+    strats = list(sm["strategies"])
+    secs = [{"title": "Bottlenecks: each stage across strategies (minutes for lives that finished it)", "table": {
+        "head": ["stage", "finished / reached", *[f"{st} (median min)" for st in strats], "slowest ÷ fastest", "deaths"],
+        "rows": [[b["stage"], f"{b['completed']} / {b['reached']}", *[mm(b["median_s_by_strategy"].get(st)) for st in strats],
+                  "–" if b["spread"] is None else f"{b['spread']}×", b["deaths"]] for b in sm["bottlenecks"]]}},
+            {"title": "Lives stuck in a stage (unfinished, far longer than the stage usually takes)", "table": {
+        "head": ["strategy", "seed", "stage", "minutes there", "usual minutes", "how the life ended"],
+        "rows": [[x["strategy"], x["seed"], x["stage"], mm(x["seconds"]), mm(x["typical_s"]), x["outcome"]] for x in sm["stuck"]]}},
+            {"title": "Stalls: stretches with no progress while alive (simulated minutes)", "table": {
+        "head": ["strategy", "seed", "stage", "windows"],
+        "rows": [[x["strategy"], x["seed"], x["stage"], ", ".join(f"{mm(a)}–{mm(b)}" for a, b in x["windows"])] for x in sm["stalls"][:60]]}}]
+    for st, d in sm["strategies"].items():
+        rows = []
+        for name, r in d["stages"].items():
+            econ = "; ".join(f"{res} {e['per_min']}/min" + (f" ({', '.join(f'{k} {v:.0%}' for k, v in list(e['sources'].items())[:3])})" if e["sources"] else "")
+                             for res, e in r["economy"].items())
+            rows.append([name, f"{r['reached']} / {r['of']}", r["completed"], mm(r["reached_at_s"]["median"]),
+                         "–" if not r["duration_s"] else f"{mm(r['duration_s']['median'])} / {mm(r['duration_s']['p90'])}",
+                         econ or "–", ", ".join(f"{k} {v:.0%}" for k, v in r["low_resource_share"].items()) or "–", mm(r["stall_s"]), r["deaths"]])
+        outcomes = ", ".join(f"{k} {v}" for k, v in d["outcomes"].items() if v)
+        deaths = "; ".join(f"{stg}: " + ", ".join(f"{c} ×{n}" for c, n in cs.items()) for stg, cs in d["deaths"].items())
+        secs.append({"title": f"Strategy {st}: {d['runs']} lives ({outcomes})" + (f"; deaths {deaths}" if deaths else ""), "table": {
+            "head": ["stage", "reached", "finished", "reached at (median min)", "time in stage (median / p90 min)", "economy (by source)", "time low on", "stalled (min)", "deaths"],
+            "rows": rows}})
+    return secs
+
+
+def playthroughs(ctx, p):
+    """Automated lives of a game, stage by stage: completion and time per stage for each strategy, bottlenecks, the
+    resource economy by source, causes of death, and lives that stalled. Traces come from a folder, or from the
+    project's own driver run for every strategy × seed. A diagnostic instrument: it describes what the autopilot did
+    and flags only against thresholds the game supplies; it is not playtesting."""
+    from concurrent.futures import ThreadPoolExecutor
+    ctx.used("studio_testcraft")
+    ctx.note("Simulated (autopilot) evidence: a diagnostic instrument, not a substitute for human playtesting.")
+    checks, outs, runs_meta = [], [], []
+    if bool(p.get("command")) == bool(p.get("traces")):
+        raise StudioError("give either `traces` (a folder of trace files) or `project` + `command` (the game's own driver)")
+    if p.get("command"):
+        if not p.get("project"): raise StudioError("`command` needs `project`: the game's folder it runs in")
+        proj = ctx.need(p["project"], "project")
+        command = p["command"] if isinstance(p["command"], list) else str(p["command"]).split()
+        jobs = [(st, sd) for st in p["strategies"] for sd in p["seeds"]]
+        folder = os.path.join(ctx.out_dir, "traces"); os.makedirs(folder, exist_ok=True)
+        path_of = lambda st, sd, tag="": os.path.join(folder, f"{re.sub(r'[^A-Za-z0-9_.-]', '_', str(st))}-{sd}{tag}.jsonl")
+        with ThreadPoolExecutor(max_workers=max(1, p["parallel"])) as ex:
+            futs = {ex.submit(_pt_run, proj, command, st, sd, p["seconds"], path_of(st, sd), p["timeout"]): (st, sd) for st, sd in jobs}
+            for f, (st, sd) in futs.items(): runs_meta.append(dict(f.result(), strategy=st, seed=sd))
+        failed = [m for m in runs_meta if m["exit"] != 0]
+        checks.append({"name": "the driver ran every strategy × seed", "ok": not failed, "detail": failed[:5] or {"lives": len(jobs)}})
+        if p["determinism"] and jobs:
+            st, sd = jobs[0]; again = path_of(st, sd, ".repeat")
+            _pt_run(proj, command, st, sd, p["seconds"], again, p["timeout"])
+            same = os.path.exists(again) and open(again, "rb").read() == open(path_of(st, sd), "rb").read()
+            checks.append({"name": f"deterministic: {st} seed {sd} run twice gives the same trace", "ok": same, "detail": {"first": path_of(st, sd), "repeat": again}})
+            if os.path.exists(again): os.remove(again)
+    else:
+        folder = ctx.need(p["traces"], "traces")
+    files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".jsonl")) if os.path.isdir(folder) else [folder]
+    runs, bad = [], []
+    for f in files:
+        recs, problems = PT.read_trace(f)
+        if problems: bad.append({"trace": os.path.basename(f), "problems": problems[:3]}); continue
+        runs.append(PT.analyse_run(recs, p["stall_seconds"], p.get("low")))
+    checks.append({"name": "every trace is valid (run … end, time never goes back)", "ok": not bad and bool(runs), "detail": bad[:10] or {"traces": len(runs)}})
+    if not runs: raise StudioError("no valid playthrough traces", hint="the driver must write JSONL trace v1 to $PT_OUT (docs/studio.md, TestCraft playthroughs)")
+    summary = PT.summarise(runs, p["outlier_k"])
+    th = p.get("thresholds")
+    if isinstance(th, str):   # the game's own file, e.g. tests/playthrough.thresholds.json
+        tp = th if os.path.isabs(th) or not p.get("project") else os.path.join(p["project"], th)
+        try: th = json.load(open(ctx.need(tp, "thresholds")))
+        except ValueError as e: raise StudioError(f"thresholds file is not JSON: {e}")
+    checks += PT.threshold_checks(summary, th)
+    result = {"evidence": "simulated (autopilot)", "lives": len(runs), "games": sorted({str(r["game"]) for r in runs}), **summary}
+    jp = ctx.path(f"{p.get('name') or 'playthroughs'}.json"); json.dump({**result, "runs": runs}, open(jp, "w"), indent=1, default=str)
+    outs.append({"path": jp, "role": "report", "format": "json"})
+    outs.append({"path": _report(ctx, "Playthroughs (simulated, autopilot)", _pt_sections(summary), checks,
+                                 footer="simulated autopilot lives: a diagnostic instrument, not a substitute for human playtesting"), "role": "report", "format": "html"})
+    return {"outputs": outs, "checks": checks, **{k: result[k] for k in ("evidence", "lives", "games", "bottlenecks", "stuck")},
+            "stage_order": summary["stages"], "strategies": summary["strategies"]}
+
+
+ACTIONS["playthroughs"] = playthroughs

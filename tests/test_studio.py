@@ -193,6 +193,40 @@ try:
 except ImportError as e:
     check("testcraft: silhouettes (needs Pillow)", False, str(e))
 
+# playthroughs: the game's own driver plays every strategy × seed; TestCraft only reads the traces. The toy game has a real
+# bottleneck (the grazer is ~4× slower in the reef), a stall (the wanderer stops progressing in the reef) and deaths (the
+# sprinter meets predators in the open sea on odd seeds)
+PTG = os.path.join(ws, "playthrough_game"); shutil.rmtree(PTG, ignore_errors=True); shutil.copytree(os.path.join(HERE, "fixtures", "studio", "playthrough_game"), PTG)
+pt_req = {"project": PTG, "command": ["node", "driver.mjs"], "strategies": ["sprinter", "grazer", "wanderer"], "seeds": [1, 2, 3], "seconds": 3000, "low": {"food": 0.3}}
+ok, r = c.call("testcraft_playthroughs", dict(pt_req, determinism=True, out_dir=f"{ws}/qa/pt"))
+pr = r if isinstance(r, dict) else {}
+bn = {b["stage"]: b for b in pr.get("bottlenecks", [])}
+check("testcraft: playthroughs runs the game's driver for every strategy × seed, deterministically, and passes without thresholds",
+      pr.get("status") == "ok" and pr.get("lives") == 9 and any(c_["name"].startswith("deterministic") and c_["ok"] for c_ in pr.get("checks", []))
+      and not any("≤" in c_["name"] for c_ in pr.get("checks", [])), pr.get("checks") or r)
+check("testcraft: playthroughs orders stages and finds the bottleneck stage", pr.get("stage_order") == ["shallows", "reef", "open"]
+      and (bn.get("reef") or {}).get("spread", 0) > 3 and (bn.get("shallows") or {}).get("spread", 9) < 1.5 and bn["reef"]["completed"] == 6, bn)
+ws_reef = ((pr.get("strategies") or {}).get("wanderer") or {}).get("stages", {}).get("reef", {})
+check("testcraft: playthroughs reports lives stuck in a stage and stalls without progress", len(pr.get("stuck", [])) == 3
+      and all(x["strategy"] == "wanderer" and x["stage"] == "reef" for x in pr.get("stuck", [])) and ws_reef.get("stall_s", 0) > 2000
+      and ws_reef.get("low_resource_share", {}).get("food", 0) > 0.5, (pr.get("stuck"), ws_reef.get("stall_s")))
+sp = (pr.get("strategies") or {}).get("sprinter") or {}
+check("testcraft: playthroughs counts deaths by stage and cause, and the economy by source", sp.get("deaths") == {"open": {"predator": 2}}
+      and sp.get("outcomes", {}).get("died") == 2 and sp["stages"]["reef"]["economy"]["food"]["sources"] == {"grazing": 1.0}, (sp.get("deaths"), sp.get("stages", {}).get("reef")))
+check("testcraft: playthroughs says its evidence is simulated, not playtesting", pr.get("evidence", "").startswith("simulated")
+      and any("not a substitute for human playtesting" in n for n in pr.get("notes", [])), pr.get("notes"))
+json.dump({"max_strategy_spread": 3, "max_stuck_lives": 0, "min_completion_rate": 0.5}, open(f"{ws}/qa/pt_thresholds.json", "w"))
+ok, r = c.call("testcraft_playthroughs", {"traces": f"{ws}/qa/pt/traces", "thresholds": f"{ws}/qa/pt_thresholds.json",
+                                          "low": {"food": 0.3}, "out_dir": f"{ws}/qa/pt_th"})
+failed = sorted(c_["name"] for c_ in (r.get("checks", []) if isinstance(r, dict) else []) if not c_["ok"])
+check("testcraft: playthroughs flags only against the game's own thresholds (read from its file)", isinstance(r, dict) and r.get("status") == "failed"
+      and failed == ["at most 0 lives stuck in a stage", "stage reef: slowest/fastest strategy ≤ 3×"], failed or r)
+bad = f"{ws}/qa/pt_bad"; os.makedirs(bad, exist_ok=True); shutil.copy(f"{ws}/qa/pt/traces/grazer-1.jsonl", bad)
+open(f"{bad}/cut.jsonl", "w").write('{"type":"run","game":"x","strategy":"a","seed":1}\n{"type":"stage","t":0,"stage":"s"}\n')
+ok, r = c.call("testcraft_playthroughs", {"traces": bad, "out_dir": f"{ws}/qa/pt_bad_out"})
+check("testcraft: playthroughs rejects a trace that never ends (a driver that stopped early)", isinstance(r, dict) and r.get("status") == "failed"
+      and r.get("lives") == 1 and any("cut.jsonl" in json.dumps(c_.get("detail")) for c_ in r.get("checks", []) if not c_["ok"]), r.get("checks") if isinstance(r, dict) else r)
+
 # ---- Blender departments
 if not QUICK:
     r = run("animcraft_demo_character", {"out_dir": f"{ws}/anim/demo"}, "animcraft: demo humanoid", need=True)
