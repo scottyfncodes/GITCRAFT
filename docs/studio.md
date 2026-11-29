@@ -14,7 +14,7 @@ reachable from ForgeCraft through `departments`, `department_route` and `departm
 | **MaterialCraft** | 21 seamless PBR materials, dirt/moss/wear/wet weathering, toon style, glTF map sets + ORM, sample sphere GLB, seamless-izing, toon ramps, swatches | numpy, three.js, Khronos validator |
 | **LevelCraft** | Dungeons, caves, completable platformers, overworlds with roads, towns; Tiled TMJ + tileset, entity/collision/nav layers, JSON, blockout GLB | numpy, **Phaser 3** (load check), three.js |
 | **CinematicCraft** | Camera moves (8) with lighting presets (6), Cycles renders → MP4 + .blend + engine camera path; storyboards (PNG/PDF); title cards; trailer assembly with crossfades + music; gameplay capture | **Blender Cycles**, FFmpeg (x264, xfade, loudnorm), Playwright |
-| **TestCraft** | Smoke tests on desktop/phone/tablet, scripted gameplay with state assertions and video, FPS/frame-time/heap profiles, visual regression, asset integrity, animation playback, Vitest/Jest, HTML reports | **Playwright + Chromium**, Khronos validator |
+| **TestCraft** | Smoke tests on desktop/phone/tablet, scripted gameplay with state assertions and video, FPS/frame-time/heap profiles, visual regression, asset integrity, animation playback, silhouette distinctness of a cast of creatures or sprites (`testcraft_silhouettes`), Vitest/Jest, HTML reports | **Playwright + Chromium**, Khronos validator, numpy |
 | **AssetCraft** | One catalogue for every project: auto-registration of every output, scan, search, versions, exact + perceptual duplicates, unused assets, dependencies, licence report + ATTRIBUTION.md, verify, safe integration, 3D-library sync, HTML catalogue | SQLite (stdlib), Pillow, FFmpeg |
 | **PLAYCRAFT** | Game design and gameplay quality: discovery + genre identification (15 profiles), a Chromium play probe (per-control response, dead time, FPS, pause, touch targets, text size), 10-category scorecard with evidence levels, ranked plan, verify with regressions + git-diff guardrails, combined GITCRAFT + PLAYCRAFT pass. See [playcraft.md](playcraft.md) | Playwright + Chromium, numpy, Pillow |
 | **DESIGNCRAFT** (not a Studio department: `gamedesign/`) | Structural game-design review: missions, story and characters, systems, progression, experience; scored proposals, history. Runs as a production's advisory `qa.designcraft` (its proposals go into PLAYCRAFT's fix work orders) or `python3 -m gamedesign assess <game>`. `route` points game-design briefs at it. Not the `designcraft` page-layout MCP server. See [designcraft.md](designcraft.md) | standard library |
@@ -220,6 +220,10 @@ and still pass. See docs/licensing.md, "Recording a project's own assets".
 - Terrain erosion is a fast stream-power approximation; flipbooks are 2D particle simulations (no volumetric
   fluid sim); materials are procedural (scanned CC0 sets can be made seamless and packed).
 - Cycles renders on CPU only; EEVEE needs a GPU context.
+- `testcraft_silhouettes` compares outlines only: each sprite is normalised for position, rotation, scale and facing (mirror and
+  flip), then every pair is scored by intersection over union. It answers "do these creatures read as different animals at a
+  glance?", not "are they well drawn"; colour, texture and detail inside the outline do not count. Give it one sprite per file,
+  rendered in a comparable pose, and a `baseline` folder of the same file names to measure a redesign.
 - TestCraft serves local folders through request interception: games that need a live backend show as
   blocked requests; WebGL runs on SwiftShader so FPS is relative.
 - LDtk output is a single level per project with IntGrid collision, an auto tile layer and entities; it is

@@ -163,6 +163,30 @@ if os.path.exists(f"{ws}/qa/play/desktop_loaded.png") and os.path.exists(f"{ws}/
     ok, r = c.call("testcraft_visual_diff", {"baseline": f"{ws}/qa/play/desktop_loaded.png", "current": f"{ws}/qa/play/desktop_final.png", "out_dir": f"{ws}/qa/vd3"})
     check("testcraft: a changed screen is reported as a regression", isinstance(r, dict) and r.get("status") == "failed" and r["comparisons"][0]["mismatch"] > 0, r if not isinstance(r, dict) else r.get("comparisons"))
 run("testcraft_assets", {"folder": f"{ws}/world", "out_dir": f"{ws}/qa/assets"}, "testcraft: asset integrity (incl. Khronos on GLBs)", need=True)
+# silhouettes: the same shape turned, mirrored and shrunk is recognised as the same; a different shape is not
+try:
+    from PIL import Image, ImageDraw
+    sil = f"{ws}/qa/sil"; os.makedirs(sil, exist_ok=True)
+    def _shape(name, draw, angle=0, scale=1.0, mirror=False):
+        im = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); draw(ImageDraw.Draw(im))
+        im = im.rotate(angle, expand=False)
+        if mirror: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        if scale != 1: im = im.resize((int(256 * scale), int(256 * scale)))
+        canvas = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); canvas.paste(im, (20, 30), im); canvas.save(f"{sil}/{name}.png")
+    lizard = lambda d: (d.ellipse((60, 100, 170, 150), fill="#7a6"), d.polygon([(60, 125), (10, 120), (60, 132)], fill="#7a6"), d.ellipse((160, 108, 200, 142), fill="#7a6"))
+    _shape("lizard", lizard)
+    _shape("lizard_turned", lizard, angle=64, scale=0.7, mirror=True)
+    _shape("star", lambda d: d.polygon([(128, 20), (150, 100), (236, 110), (165, 150), (190, 236), (128, 185), (66, 236), (91, 150), (20, 110), (106, 100)], fill="#c84"))
+    _shape("bar", lambda d: d.rectangle((20, 120, 236, 134), fill="#48c"))
+    ok, r = c.call("testcraft_silhouettes", {"folder": sil, "max_similarity": 0.85, "out_dir": f"{ws}/qa/sil_out"})
+    top = r.get("most_alike", [[None, None, 0]])[0] if isinstance(r, dict) else [None, None, 0]
+    check("testcraft: silhouettes recognises a shape turned, mirrored and resized", sorted(top[:2]) == ["lizard", "lizard_turned"] and top[2] > 0.85, top)
+    check("testcraft: silhouettes fails a cast with two near-identical outlines", isinstance(r, dict) and r.get("status") == "failed", r.get("status") if isinstance(r, dict) else r)
+    check("testcraft: silhouettes rates a distinct shape as distinct", isinstance(r, dict) and r["distinctness"]["bar"] > 0.4 and r["distinctness"]["star"] > 0.3, r.get("distinctness") if isinstance(r, dict) else r)
+    ok, r = c.call("testcraft_silhouettes", {"folder": sil, "baseline": sil, "max_similarity": 0.99, "out_dir": f"{ws}/qa/sil_base"})
+    check("testcraft: silhouettes compares a cast against its baseline", isinstance(r, dict) and r.get("baseline", {}).get("mean_distinctness") == r.get("mean_distinctness") and any(o["role"] == "contact_sheet" for o in r["outputs"]), r.get("baseline") if isinstance(r, dict) else r)
+except ImportError as e:
+    check("testcraft: silhouettes (needs Pillow)", False, str(e))
 
 # ---- Blender departments
 if not QUICK:
