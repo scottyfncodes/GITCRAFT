@@ -51,7 +51,8 @@ def _browser(ctx, p, steps=None, perf_ms=0, record=False):
     ctx.used("playwright", "chromium")
     vps = [VIEWPORTS[v] if isinstance(v, str) else v for v in p["viewports"]]
     return runners.node("testcraft.mjs", {**where, "out_dir": ctx.out_dir, "viewports": vps, "wait_ms": p["wait_ms"],
-                                          "steps": steps or [], "perf_ms": perf_ms, "record_video": record}, timeout=120 + len(vps) * (60 + perf_ms / 1000))["results"]
+                                          "steps": steps or [], "perf_ms": perf_ms, "cpu_throttle": p.get("cpu_throttle") or 1, "record_video": record},
+                        timeout=120 + len(vps) * (60 + perf_ms / 1000) * max(1, p.get("cpu_throttle") or 1))["results"]
 
 
 def _report(ctx, title, sections, checks):
@@ -175,8 +176,11 @@ def perf(ctx, p):
                    dict({"name": f"{vp}: p95 frame time ≤ {p['max_p95_ms']} ms", "ok": p95_ok, "detail": pf.get("frame_ms_p95")}, **(env if not p95_ok else {"renderer": gpu.get("renderer")})),
                    {"name": f"{vp}: no page errors", "ok": not r["page_errors"], "detail": r["page_errors"][:2]}]
         if p.get("max_heap_mb") and pf.get("heap"): checks.append({"name": f"{vp}: JS heap ≤ {p['max_heap_mb']} MB", "ok": pf["heap"]["used_mb"] <= p["max_heap_mb"], "detail": pf["heap"]})
+        if p.get("max_canvas_mb") and pf.get("canvas"): checks.append({"name": f"{vp}: live canvas memory ≤ {p['max_canvas_mb']} MB", "ok": pf["canvas"]["live_mb"] <= p["max_canvas_mb"], "detail": pf["canvas"]})
         outs += [{"path": s, "role": f"screenshot:{vp}", "format": "png"} for s in r["screenshots"]]
         sections.append({"title": f"performance on {vp} ({p['seconds']} s)", "data": pf, "images": r["screenshots"][-1:]})
+    if (p.get("cpu_throttle") or 1) > 1:
+        ctx.note(f"CPU throttled {p['cpu_throttle']}× (Chromium emulation): an estimate of a slower device, never a measurement on one.")
     for r in res:
         g = (r.get("perf") or {}).get("gpu") or {}
         ctx.note(f"{r['viewport']}: WebGL renderer {g.get('renderer') or 'unknown'} — " + ("software rasterised: frame rate and frame time are environment-limited "

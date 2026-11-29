@@ -157,6 +157,11 @@ run("testcraft_play", {"target": GAME, "steps": [{"hold": "ArrowRight", "ms": 30
 # this checks the profiler measures and gates, not the runner's speed: the budget is the production "standard" bar (p95 ≤ 100 ms);
 # the 50 ms default failed at 50.1 ms on a CI runner's SwiftShader (PR #49)
 run("testcraft_perf", {"target": GAME, "seconds": 2, "min_fps": 20, "max_p95_ms": 100, "out_dir": f"{ws}/qa/perf"}, "testcraft: FPS profile", need=True)
+# a throttled CPU (an estimate of a phone, labelled as one) and the page's live canvas memory
+ok, r = c.call("testcraft_perf", {"target": GAME, "seconds": 2, "min_fps": 1, "max_p95_ms": 2000, "cpu_throttle": 3, "max_canvas_mb": 500, "out_dir": f"{ws}/qa/perf_throttled"})
+pf = (r.get("perf") or {}).get("desktop") or {} if isinstance(r, dict) else {}
+check("testcraft: perf can throttle the CPU and says it is a simulation", isinstance(r, dict) and bool(pf.get("frames")) and any("CPU throttled 3" in n for n in r.get("notes", [])), (r.get("notes") if isinstance(r, dict) else r))
+check("testcraft: perf reports live canvas memory and gates it", isinstance(pf.get("canvas"), dict) and pf["canvas"]["live"] >= 1 and any("canvas memory" in x["name"] for x in r.get("checks", [])), pf.get("canvas"))
 r = run("testcraft_visual_diff", {"target": GAME, "baseline_dir": f"{ws}/qa/baseline", "out_dir": f"{ws}/qa/vd1"}, "testcraft: visual baseline created", need=True)
 run("testcraft_visual_diff", {"target": GAME, "baseline_dir": f"{ws}/qa/baseline", "out_dir": f"{ws}/qa/vd2"}, "testcraft: unchanged game matches its baseline", need=True)
 if os.path.exists(f"{ws}/qa/play/desktop_loaded.png") and os.path.exists(f"{ws}/qa/play/desktop_final.png"):
