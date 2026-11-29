@@ -1,6 +1,6 @@
 // TestCraft browser runner (Playwright + Chromium). node testcraft.mjs request.json
 // request: { root, entry, out_dir, viewports: [{name, width, height, mobile?, device?}], wait_ms,
-//            steps?: [...], perf_ms?, record_video?, _result }
+//            steps?: [...], perf_ms?, cpu_throttle?, record_video?, _result }
 // The game folder `root` is served at http://game.local/ through request interception (no sockets,
 // works inside the GITCRAFT sandbox); any other host is blocked and reported.
 // A running app is given as `url` instead of `root` (a server-rendered app has no folder to serve): the page is
@@ -45,7 +45,19 @@ try {
     await page.addInitScript(() => {   // frame timing for perf: every rAF tick
       window.__frames = []; let last = performance.now();
       const tick = (t) => { window.__frames.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      // canvas memory: every canvas the page makes, held weakly (iOS Safari caps the total backing store of a page's
+      // canvases, and a tab that passes it loses its canvases: the most common way a canvas game dies on an iPhone)
+      window.__canvases = { made: 0, refs: [] };
+      const track = (c) => { window.__canvases.made++; window.__canvases.refs.push(new WeakRef(c)); return c; };
+      const ce = Document.prototype.createElement;
+      Document.prototype.createElement = function (tag, ...a) { const el = ce.call(this, tag, ...a); return String(tag).toLowerCase() === 'canvas' ? track(el) : el; };
+      if (window.OffscreenCanvas) { const OC = window.OffscreenCanvas; window.OffscreenCanvas = class extends OC { constructor(...a) { super(...a); track(this); } }; }
     });
+    // a slower CPU, for an estimate of a phone: Chromium's own throttling (a simulation; never a device measurement)
+    if (req.cpu_throttle && req.cpu_throttle > 1) {
+      try { const cdp = await context.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: req.cpu_throttle }); R.cpu_throttle = req.cpu_throttle; }
+      catch (e) { R.cpu_throttle_error = String(e).slice(0, 160); }
+    }
     if (origin) await serveApp(page, R); else await serveGame(page, root, R);
     const t0 = Date.now();
     const start = origin ? new URL(req.entry || '/', req.url.replace(/\/?$/, '/')).href : 'http://game.local/' + (req.entry || 'index.html');
@@ -88,8 +100,14 @@ try {
         const f = window.__frames.slice(1).sort((a, b) => a - b), n = f.length, sum = f.reduce((a, b) => a + b, 0);
         const q = (p) => (n ? f[Math.min(n - 1, Math.floor(p * n))] : null);
         const mem = performance.memory ? { used_mb: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1), total_mb: +(performance.memory.totalJSHeapSize / 1048576).toFixed(1) } : null;
+        // live canvases (those not yet collected; documents' own <canvas> elements are always counted) and their backing stores
+        const cv = window.__canvases || { made: 0, refs: [] }, live = new Set();
+        for (const r of cv.refs) { const c = r.deref(); if (c) live.add(c); }
+        for (const c of document.querySelectorAll('canvas')) live.add(c);
+        const px = [...live].reduce((a, c) => a + (c.width || 0) * (c.height || 0), 0);
+        const canvas = { created: cv.made, live: live.size, live_mb: +(px * 4 / 1048576).toFixed(1) };
         return { frames: n, fps: n ? +(1000 * n / sum).toFixed(1) : 0, frame_ms_p50: q(0.5), frame_ms_p95: q(0.95), frame_ms_p99: q(0.99), frame_ms_max: n ? f[n - 1] : null,
-          long_frames_over_50ms: f.filter((x) => x > 50).length, heap: mem, dom_nodes: document.getElementsByTagName('*').length };
+          long_frames_over_50ms: f.filter((x) => x > 50).length, heap: mem, canvas, dom_nodes: document.getElementsByTagName('*').length };
       });
       // which GPU drew the frames: under a software rasteriser (SwiftShader, llvmpipe) FPS measures the sandbox, not the game
       R.perf.gpu = await page.evaluate(() => {

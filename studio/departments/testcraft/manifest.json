@@ -266,7 +266,7 @@
    ]
   },
   "perf": {
-   "summary": "Profile FPS, frame-time percentiles, long frames, JS heap and DOM size for N seconds (optionally while running steps), against budgets.",
+   "summary": "Profile FPS, frame-time percentiles, long frames, JS heap and DOM size for N seconds (optionally while running steps), against budgets; optionally on a throttled CPU, with live canvas memory.",
    "requires": [
     "numpy",
     "pillow",
@@ -319,6 +319,17 @@
      },
      "max_heap_mb": {
       "type": "number"
+     },
+     "cpu_throttle": {
+      "type": "number",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 20,
+      "description": "slow the CPU this many times (Chromium emulation) to estimate a phone; reported as a simulation, never a device result"
+     },
+     "max_canvas_mb": {
+      "type": "number",
+      "description": "fail when the page's live canvases hold more than this many MB of backing store (iOS Safari limits a page's total canvas memory)"
      }
     }
    },
