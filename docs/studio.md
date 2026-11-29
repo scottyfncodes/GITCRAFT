@@ -14,7 +14,7 @@ reachable from ForgeCraft through `departments`, `department_route` and `departm
 | **MaterialCraft** | 21 seamless PBR materials, dirt/moss/wear/wet weathering, toon style, glTF map sets + ORM, sample sphere GLB, seamless-izing, toon ramps, swatches | numpy, three.js, Khronos validator |
 | **LevelCraft** | Dungeons, caves, completable platformers, overworlds with roads, towns; Tiled TMJ + tileset, entity/collision/nav layers, JSON, blockout GLB | numpy, **Phaser 3** (load check), three.js |
 | **CinematicCraft** | Camera moves (8) with lighting presets (6), Cycles renders → MP4 + .blend + engine camera path; storyboards (PNG/PDF); title cards; trailer assembly with crossfades + music; gameplay capture | **Blender Cycles**, FFmpeg (x264, xfade, loudnorm), Playwright |
-| **TestCraft** | Smoke tests on desktop/phone/tablet, scripted gameplay with state assertions and video, FPS/frame-time/heap profiles, visual regression, asset integrity, animation playback, silhouette distinctness of a cast of creatures or sprites (`testcraft_silhouettes`), Vitest/Jest, HTML reports | **Playwright + Chromium**, Khronos validator, numpy |
+| **TestCraft** | Smoke tests on desktop/phone/tablet, scripted gameplay with state assertions and video, FPS/frame-time/heap profiles, visual regression, asset integrity, animation playback, silhouette distinctness of a cast of creatures or sprites (`testcraft_silhouettes`), automated playthrough metrics from a game's own autopilot (`testcraft_playthroughs`), Vitest/Jest, HTML reports | **Playwright + Chromium**, Khronos validator, numpy |
 | **AssetCraft** | One catalogue for every project: auto-registration of every output, scan, search, versions, exact + perceptual duplicates, unused assets, dependencies, licence report + ATTRIBUTION.md, verify, safe integration, 3D-library sync, HTML catalogue | SQLite (stdlib), Pillow, FFmpeg |
 | **PLAYCRAFT** | Game design and gameplay quality: discovery + genre identification (15 profiles), a Chromium play probe (per-control response, dead time, FPS, pause, touch targets, text size), 10-category scorecard with evidence levels, ranked plan, verify with regressions + git-diff guardrails, combined GITCRAFT + PLAYCRAFT pass. See [playcraft.md](playcraft.md) | Playwright + Chromium, numpy, Pillow |
 | **DESIGNCRAFT** (not a Studio department: `gamedesign/`) | Structural game-design review: missions, story and characters, systems, progression, experience; scored proposals, history. Runs as a production's advisory `qa.designcraft` (its proposals go into PLAYCRAFT's fix work orders) or `python3 -m gamedesign assess <game>`. `route` points game-design briefs at it. Not the `designcraft` page-layout MCP server. See [designcraft.md](designcraft.md) | standard library |
@@ -224,6 +224,29 @@ and still pass. See docs/licensing.md, "Recording a project's own assets".
   flip), then every pair is scored by intersection over union. It answers "do these creatures read as different animals at a
   glance?", not "are they well drawn"; colour, texture and detail inside the outline do not count. Give it one sprite per file,
   rendered in a comparable pose, and a `baseline` folder of the same file names to measure a redesign.
+- `testcraft_playthroughs` reads what automated lives of a game did and reports, per stage and strategy: how many lives reach
+  and finish it and how long it takes (median, p90), the resource economy by source, time spent low on a resource, causes of
+  death, lives stuck in a stage (unfinished, more than `outlier_k` × its usual time) and stalls (no progress for
+  `stall_seconds` while alive). It is a diagnostic instrument: simulated autopilot evidence, never a substitute for human
+  playtesting, and it says nothing about fun. The game keeps its own autopilot, strategies and balance: GITCRAFT never plays
+  the game itself and flags nothing unless the game passes its own `thresholds` (`max_stage_median_s`, a number or
+  stage → seconds; `min_completion_rate`; `max_strategy_spread`, slowest ÷ fastest strategy's median; `max_stuck_lives`).
+  Give it a folder of traces (`traces`), or the game's driver (`project` + `command`, run without a shell for every
+  `strategies` × `seeds` with `PT_STRATEGY`, `PT_SEED`, `PT_SECONDS` and `PT_OUT` set; `determinism: true` runs the
+  first pair twice and requires identical traces). The driver writes one JSONL file per life, trace v1 (times in
+  simulated seconds; unknown types and fields are ignored):
+
+  ```
+  {"type":"run","game":"…","strategy":"…","seed":1,"limit_s":3600}     first line
+  {"type":"stage","t":0,"stage":"reef","index":1}                        a stage (era, level, act…) begins
+  {"type":"sample","t":10,"progress":0.4,"resources":{"food":0.7},"alive":true}
+  {"type":"gain","t":10,"resource":"dna","amount":3,"source":"hunting"} batched gains are fine
+  {"type":"event","t":12,"kind":"purchase","id":"armour"}
+  {"type":"end","t":900,"outcome":"died","cause":"predator"}           died | completed | timeout; last line
+  ```
+
+  `progress` is the game's own 0–1 measure of progress through the current stage; without it no stalls are reported.
+  A working example driver: `tests/fixtures/studio/playthrough_game/driver.mjs`.
 - TestCraft serves local folders through request interception: games that need a live backend show as
   blocked requests; WebGL runs on SwiftShader so FPS is relative.
 - LDtk output is a single level per project with IntGrid collision, an auto tile layer and entities; it is
