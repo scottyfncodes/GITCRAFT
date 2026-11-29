@@ -574,7 +574,12 @@ def playthroughs(ctx, p):
     checks.append({"name": "every trace is valid (run … end, time never goes back)", "ok": not bad and bool(runs), "detail": bad[:10] or {"traces": len(runs)}})
     if not runs: raise StudioError("no valid playthrough traces", hint="the driver must write JSONL trace v1 to $PT_OUT (docs/studio.md, TestCraft playthroughs)")
     summary = PT.summarise(runs, p["outlier_k"])
-    checks += PT.threshold_checks(summary, p.get("thresholds"))
+    th = p.get("thresholds")
+    if isinstance(th, str):   # the game's own file, e.g. tests/playthrough.thresholds.json
+        tp = th if os.path.isabs(th) or not p.get("project") else os.path.join(p["project"], th)
+        try: th = json.load(open(ctx.need(tp, "thresholds")))
+        except ValueError as e: raise StudioError(f"thresholds file is not JSON: {e}")
+    checks += PT.threshold_checks(summary, th)
     result = {"evidence": "simulated (autopilot)", "lives": len(runs), "games": sorted({str(r["game"]) for r in runs}), **summary}
     jp = ctx.path(f"{p.get('name') or 'playthroughs'}.json"); json.dump({**result, "runs": runs}, open(jp, "w"), indent=1, default=str)
     outs.append({"path": jp, "role": "report", "format": "json"})

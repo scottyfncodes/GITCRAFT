@@ -229,7 +229,7 @@ and still pass. See docs/licensing.md, "Recording a project's own assets".
   death, lives stuck in a stage (unfinished, more than `outlier_k` × its usual time) and stalls (no progress for
   `stall_seconds` while alive). It is a diagnostic instrument: simulated autopilot evidence, never a substitute for human
   playtesting, and it says nothing about fun. The game keeps its own autopilot, strategies and balance: GITCRAFT never plays
-  the game itself and flags nothing unless the game passes its own `thresholds` (`max_stage_median_s`, a number or
+  the game itself and flags nothing unless the game passes its own `thresholds`, inline or as a JSON file in the project (`max_stage_median_s`, a number or
   stage → seconds; `min_completion_rate`; `max_strategy_spread`, slowest ÷ fastest strategy's median; `max_stuck_lives`).
   Give it a folder of traces (`traces`), or the game's driver (`project` + `command`, run without a shell for every
   `strategies` × `seeds` with `PT_STRATEGY`, `PT_SEED`, `PT_SECONDS` and `PT_OUT` set; `determinism: true` runs the

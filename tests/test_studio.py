@@ -215,10 +215,11 @@ check("testcraft: playthroughs counts deaths by stage and cause, and the economy
       and sp.get("outcomes", {}).get("died") == 2 and sp["stages"]["reef"]["economy"]["food"]["sources"] == {"grazing": 1.0}, (sp.get("deaths"), sp.get("stages", {}).get("reef")))
 check("testcraft: playthroughs says its evidence is simulated, not playtesting", pr.get("evidence", "").startswith("simulated")
       and any("not a substitute for human playtesting" in n for n in pr.get("notes", [])), pr.get("notes"))
-ok, r = c.call("testcraft_playthroughs", {"traces": f"{ws}/qa/pt/traces", "thresholds": {"max_strategy_spread": 3, "max_stuck_lives": 0, "min_completion_rate": 0.5},
+json.dump({"max_strategy_spread": 3, "max_stuck_lives": 0, "min_completion_rate": 0.5}, open(f"{ws}/qa/pt_thresholds.json", "w"))
+ok, r = c.call("testcraft_playthroughs", {"traces": f"{ws}/qa/pt/traces", "thresholds": f"{ws}/qa/pt_thresholds.json",
                                           "low": {"food": 0.3}, "out_dir": f"{ws}/qa/pt_th"})
 failed = sorted(c_["name"] for c_ in (r.get("checks", []) if isinstance(r, dict) else []) if not c_["ok"])
-check("testcraft: playthroughs flags only against the game's own thresholds", isinstance(r, dict) and r.get("status") == "failed"
+check("testcraft: playthroughs flags only against the game's own thresholds (read from its file)", isinstance(r, dict) and r.get("status") == "failed"
       and failed == ["at most 0 lives stuck in a stage", "stage reef: slowest/fastest strategy ≤ 3×"], failed or r)
 bad = f"{ws}/qa/pt_bad"; os.makedirs(bad, exist_ok=True); shutil.copy(f"{ws}/qa/pt/traces/grazer-1.jsonl", bad)
 open(f"{bad}/cut.jsonl", "w").write('{"type":"run","game":"x","strategy":"a","seed":1}\n{"type":"stage","t":0,"stage":"s"}\n')
