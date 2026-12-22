@@ -142,8 +142,13 @@ It works out the rest; the person never needs to know these tools.
    light and dark) and your recommendation. Approve with `choice` only when they've chosen; if they want changes, decline with their note
    and new concepts are requested. Never pick an icon silently.
    Ask them; call `production_approve` only with their answer. **Deployment and infrastructure** (`release.deploy`,
-   `backend.provision`) are different: you cannot approve them, and `production_approve` refuses. The task's reason says how:
-   start the project's `gitcraft-approval.yml` run, the person approves it in GitHub, then record it with
+   `backend.provision`) are different: you can never approve them, and `production_approve` refuses. A **routine release** needs no
+   approval from anyone: when the blueprint says deployments are automatic and the project's own pipeline deploys what merges, `release.deploy`
+   comes to you as a work order once every gate has passed. Merge through the project's PR convention with its checks green, then
+   `python3 -m production verify-live <production> <url> --commit <deployed sha> --submit`: it is accepted only when GitHub shows that commit on
+   the default branch with every check passed and the live URL serves that build. Never ask the person to approve a routine release, and never
+   call one approved. Anything else (infrastructure, new hosting, a changed deployment setting, secret or database schema) stays `needs_approval`,
+   and its reason says why and how: start the project's `gitcraft-approval.yml` run, the person approves it in GitHub, then record it with
    `python3 -m production approve-external <production> <task> --run <url>` (verified against GitHub). A deployment counts as live only with
    `evidence`: a passing check record that ran against the live URL. Without it, say "deployed, not verified".
 6. **Report** — `production_report {production}`: every criterion with its measured evidence and the verdict.

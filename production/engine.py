@@ -505,6 +505,9 @@ def _recover(prod):
             if t["attempts"] and not t["attempts"][-1].get("finished"):
                 t["attempts"][-1].update(finished=store.now(), status="interrupted")
             _set(prod, t, PENDING, reason="interrupted: the run stopped while this task was running; it runs again")
+    for t in prod["tasks"].values():   # the policy or the project may have changed since a deployment was held for a person: decide again
+        if t["state"] == NEEDS_APPROVAL and approvals.kind(t) == "deploy" and not t.get("external_approval") and approvals.policy(prod["spec"]) == "automatic":
+            _set(prod, t, PENDING, reason="deployments are automatic in the approved blueprint: checked again for a routine release")
     _release_built(prod)
     # department artifacts live in the production store and must still be what passed; files in the project
     # (the build, integrated copies) legitimately change under remediation: their freshness is the release's
@@ -819,11 +822,27 @@ def _build_authorised(prod):
     return None
 
 
+def _consequential(prod):
+    """maturity.consequential() for the project against its Discovery baseline, or None when there is nothing to compare."""
+    proj, bp = _project(prod), os.path.join(prod.get("store") or "", "baseline.json")
+    if not proj or not os.path.isfile(bp): return None
+    try:
+        with open(bp) as f: return maturity.consequential(proj, json.load(f))
+    except (OSError, ValueError, KeyError): return None
+
+
 def _issue(prod, t):
     wo = t["work_order"] or {}
     if approvals.external(t):   # deploy / infrastructure: never pre-authorised, never the agent's word (production/approvals.py)
         if not (t.get("approved") and t.get("external_approval")):
-            _set(prod, t, NEEDS_APPROVAL, reason=approvals.how(prod, t)); return
+            ok, why = approvals.routine(prod, t, _consequential(prod))
+            if not ok:
+                t.pop("routine_release", None)
+                _set(prod, t, NEEDS_APPROVAL, reason=approvals.how(prod, t, why if approvals.policy(prod["spec"]) == "automatic" else None)); return
+            # a routine release: nobody approves it, and nothing is recorded as approved. Its gate is the evidence submit() demands
+            t["routine_release"] = {"at": store.now(), "policy": "automatic", "fingerprint": _fp(prod),
+                                    "requires": "a verify-live record: the released commit merged on the default branch, its checks passed, the live URL serving it"}
+            store.event(prod, "routine_release", task=t["id"])
     elif wo.get("approval") and not prod["spec"]["authorisations"].get(wo["approval"]) and not t.get("approved"):
         _set(prod, t, NEEDS_APPROVAL, reason=f"{wo['approval']} needs a person's approval (production_approve)"); return
     d = _task_dir(prod, t["id"])
@@ -1196,6 +1215,11 @@ def submit(pid, task, files=None, notes=None, url=None, evidence=None, license=N
             verified = _verify_deploy(url, evidence)
             checks.append({"name": "the live URL was checked (evidence: a passing check run against that URL)", "ok": verified["ok"], "detail": verified["detail"]})
             t["deployment"] = {"url": url, "evidence": evidence, "verified": verified["ok"], "detail": verified["detail"]}
+            if approvals.external(t) and not t.get("external_approval"):   # a routine release: no person approved it, so the pipeline's evidence must
+                pipe = _routine_evidence(prod, t, evidence) if verified["ok"] else {"ok": False, "detail": "the live check did not pass"}
+                checks.append({"name": "a routine release: the released commit is merged on the default branch, its checks passed, and this is the build that was evaluated",
+                               "ok": pipe["ok"], "detail": pipe["detail"]})
+                t["deployment"].update(verified=verified["ok"] and pipe["ok"], release={"approval": "none: a routine release, accepted on measurements", **(pipe.get("record") or {})})
         for o in outs:
             if o.get("sha256") is None and os.path.isfile(o["path"]): o["sha256"] = builtins.sha256(o["path"])
         t["outputs"] = outs
@@ -1245,6 +1269,25 @@ def _verify_deploy(url, evidence):
     if rec.get("status") != "ok": return {"ok": False, "detail": f"the evidence check did not pass ({rec.get('status')})"}
     if url not in target: return {"ok": False, "detail": "the evidence check ran against a different target than the submitted URL"}
     return {"ok": True, "detail": f"{rec.get('department')}.{rec.get('action')} passed against {url}"}
+
+
+def _routine_evidence(prod, t, evidence):
+    """{ok, detail, record}: what lets a deployment nobody approved count. The work order was issued as routine for this
+    exact project state, the release is still routine, and the live check's own reading of GitHub (approvals.pipeline,
+    written by verify-live) shows the commit merged with every check passed."""
+    rr = t.get("routine_release")
+    if not rr: return {"ok": False, "detail": "this deployment was not issued as a routine release: it needs a person's approval in GitHub"}
+    if rr.get("fingerprint") != _fp(prod): return {"ok": False, "detail": "the project changed after the release was evaluated: run the production again, then verify the deployment"}
+    ok, why = approvals.routine(prod, t, _consequential(prod))
+    if not ok: return {"ok": False, "detail": "no longer a routine release: " + "; ".join(why)}
+    try:
+        with open(evidence) as f: pipe = (json.load(f).get("deployment") or {}).get("pipeline")
+    except (OSError, ValueError): pipe = None
+    if not pipe: return {"ok": False, "detail": "the live check has no record of the repository's pipeline (run verify-live from the project's clone, with GitHub reachable)"}
+    if not approvals.pipeline_ok(pipe):
+        return {"ok": False, "record": pipe, "detail": pipe.get("error") or ("not merged on the default branch" if pipe.get("merged") is not True else
+                "; ".join((pipe.get("failed") or []) + [f"{x}: still running" for x in pipe.get("pending") or []])[:600])}
+    return {"ok": True, "record": pipe, "detail": f"{pipe['commit'][:12]} on {pipe['repository']}@{pipe['default_branch']}, {pipe['passed']} check(s) passed"}
 
 
 def replace_assets_request(prod):

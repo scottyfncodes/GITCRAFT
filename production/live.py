@@ -16,6 +16,10 @@ Through the session's HTTPS proxy when there is one; TLS is always verified.
   assets          every same-origin file the LIVE page references loads (200, not empty): a failure is a BLOCKER.
                   Files with stable names that the release ships verbatim (public/, or an unbuilt site) must be
                   byte-identical; build outputs are compared only when that is meaningful.
+  the pipeline    when the project has a GitHub remote: the released commit (HEAD) is on the repository's default
+                  branch, and every check GitHub ran on it passed (production/approvals.py pipeline()). Not merged or
+                  a failed check: BLOCKER. Still running, or GitHub unreachable: UNVERIFIED. This is the record a
+                  routine release is accepted on in place of a person's approval.
   icons           the manifest and the icons it lists are reachable at their sizes (App Icon Studio, deployed)
   analytics       HaveAnApp Pulse is in the live page and its script answers, when the blueprint chose (or Discovery
                   found) it; a missing data-app is a metadata mismatch (ADVISORY), a missing script a BLOCKER
@@ -213,6 +217,7 @@ def verify(prod, url, browser=True, deployed_commit=None):
             _provenance(proj, entry, body, title, deployed_commit, add, dep)
             _assets(proj, entry, final, live_html, dep, add)
             _manifest(final, live_html, add)
+    _pipeline(proj, add, dep)
     _analytics(spec, live_html, add)
     if browser and status == 200:
         _browser(prod, spec, url, out_dir, policy, add, hosts_ok)
@@ -229,6 +234,26 @@ def verify(prod, url, browser=True, deployed_commit=None):
     with open(p, "w") as f: json.dump(rec, f, indent=1)
     rec["record"] = p
     return rec
+
+
+def _pipeline(proj, add, dep, fetch=None):
+    """The repository's side of a release: is the released commit on the default branch, and did every check GitHub ran
+    on it pass? A project with no GitHub remote has no such record (nothing is added, and a routine release cannot be
+    accepted on it). A failed check or an unmerged commit is a BLOCKER; one still running or unreadable is UNVERIFIED."""
+    from . import approvals
+    p = approvals.pipeline(proj, fetch) if proj else None
+    if not p: return
+    dep["pipeline"] = p
+    if p.get("error"):
+        add(V.make("the repository's record of the released commit was read", V.UNVERIFIED, p["error"], cause="github_unreachable")); return
+    add(V.make("the released commit is on the repository's default branch", V.PASS if p["merged"] else V.BLOCKER,
+               f"{p['commit'][:12]} on {p['repository']}@{p['default_branch']}" if p["merged"] else
+               f"{p['commit'][:12]} has commits {p['default_branch']} does not: it was not merged", measured=p["commit"][:12]))
+    name = "every check the repository ran on the released commit passed"
+    if p["failed"]: add(V.make(name, V.BLOCKER, p["failed"][:10], measured=f"{len(p['failed'])} failed"))
+    elif p["pending"]: add(V.make(name, V.UNVERIFIED, [f"{x}: still running" for x in p["pending"][:10]], cause="checks_running"))
+    elif p["passed"]: add(V.make(name, V.PASS, None, measured=f"{p['passed']} passed"))
+    else: add(V.make(name, V.ADVISORY, "GitHub ran no checks on this commit: the repository has no CI of its own"))
 
 
 def _provenance(proj, entry, body, title, deployed_commit, add, dep):

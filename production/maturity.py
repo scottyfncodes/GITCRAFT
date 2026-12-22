@@ -437,9 +437,8 @@ def baseline(project):
             "assets": sorted(r for r in files if r.endswith(ASSET) and not r.endswith(("package.json", "package-lock.json", "tsconfig.json", "manifest.json")))}
 
 
-def preserve_check(project, base, allow=(), kind="app"):
-    """→ {status, checks, changed, added, removed}: what the build changed against the baseline."""
-    allow = set(allow or ())
+def _hashes(project):
+    """{relative path: sha256} of the project as it is now, the way baseline() recorded it."""
     now = {}
     for f in _walk(project, 20000):
         r = os.path.relpath(f, project)
@@ -447,7 +446,32 @@ def preserve_check(project, base, allow=(), kind="app"):
         except OSError: pass
     for f in os.listdir(project):
         if f.startswith(".") and os.path.isfile(os.path.join(project, f)) and SENSITIVE.search(f): now[f] = _sha(os.path.join(project, f))
-    was = base["files"]
+    return now
+
+
+MIGRATION = re.compile(r"(^|/)(migrations?|drizzle|supabase)/|(^|/)(schema\.prisma|schema\.sql)$|\.sql$", re.I)
+PIPELINE = re.compile(r"^\.github/workflows/[^/]*(deploy|pages|release|publish)[^/]*$", re.I)
+
+
+def consequential(project, base):
+    """[why] this release is more than a routine one, measured against the Discovery baseline: a changed, removed or
+    new deployment setting, a workflow that deploys, a secret or env file, or a database schema or migration. Approved
+    exceptions to the preservation check are still listed here: approving a change is not the same as it being routine."""
+    now, was = _hashes(project), base["files"]
+    touched = {r for r in was if now.get(r) != was[r]}; new = {r for r in now if r not in was}
+    dep = lambda f: f in DEPLOY or bool(PIPELINE.match(f))
+    out = []
+    for label, hit in (("deployment settings changed", sorted(f for f in touched | new if dep(f))),
+                       ("secret or env files changed", sorted(f for f in touched | new if SENSITIVE.search(f))),
+                       ("database schema or migrations changed", sorted(f for f in touched | new if MIGRATION.search(f)))):
+        if hit: out.append(f"{label} ({', '.join(hit[:5])})")
+    return out
+
+
+def preserve_check(project, base, allow=(), kind="app"):
+    """→ {status, checks, changed, added, removed}: what the build changed against the baseline."""
+    allow = set(allow or ())
+    now, was = _hashes(project), base["files"]
     removed = sorted(r for r in was if r not in now)
     changed = sorted(r for r in was if r in now and now[r] != was[r])
     added = sorted(r for r in now if r not in was)

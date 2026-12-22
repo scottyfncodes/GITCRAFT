@@ -90,7 +90,7 @@ def main(argv=None):
         if o.submit:
             pr = store.load(o.id); t = pr["tasks"].get("release.deploy")
             if not t: out["submit"] = "this production has no deployment task"
-            elif t["state"] != "awaiting_agent": out["submit"] = f"release.deploy is {t['state']}, not waiting for the deployment (a deployment is approved in GitHub first: approve-external)"
+            elif t["state"] != "awaiting_agent": out["submit"] = f"release.deploy is {t['state']}, not waiting for the deployment (run the production first; a deployment that is not routine is approved in GitHub: approve-external)"
             else: out["submit"] = engine.submit(o.id, "release.deploy", url=o.url, evidence=rec["record"], notes="verify-live")["submission"]
     elif o.cmd == "idea": pr = engine.idea(o.text, o.project); out = dict(engine.lifecycle_view(pr), brief=pr["brief"])
     elif o.cmd == "recon": out = engine.submit_recon(o.id, json.load(open(o.findings))) if o.findings else engine.start_recon(o.id, o.depth)

@@ -191,7 +191,10 @@ so the guard and sandbox apply unchanged. See `docs/ui.md`.
   SHA-256 is pinned in `scripts/bin.sha256` (never a source build to cover a mismatch); `bin` is published only by `publish-bin.yml` from a pinned,
   gated main build; no root may be `$HOME`, `/` or expose GITCRAFT's runtime or the home's config (no override); no tool writes a repository control
   file (`.git/`, `.claude/`, hook scripts...: guard refusal + tripwire, run_script's write layer); deployment and infrastructure approvals come only
-  from a GitHub environment approval verified through the API, never from `production_approve`, the blueprint or the agent; every third-party action
+  from a GitHub environment approval verified through the API, never from `production_approve`, the blueprint's `authorisations` or the agent; the one
+  deployment that needs no approval is a routine release (`approvals.routine`: deployments automatic in the approved blueprint, the project's own
+  pipeline, no infrastructure, no changed deployment setting, secret or schema), which is never recorded as approved and is accepted only on
+  verify-live's record that the released commit is merged with every check passed and the live URL serves it; a blueprint that does not say keeps the person's gate; every third-party action
   stays pinned to a commit SHA; a GITCRAFT_REF commit pin installs exactly that commit, only if it is on main, and installs nothing otherwise.
 - `tests/test_evaluation.py` must pass after any change to change detection, the production store location, evaluation targets or
   verdicts (`production/artifacts.py`, `engine.py`, `report.py`, `planner.py` targets): evaluation output is never source, never lives

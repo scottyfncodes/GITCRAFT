@@ -67,8 +67,20 @@ server (harmless content, never run) and checks each is refused or undone.
 
 ## Approvals
 
-Deploying and creating infrastructure use the session's credentials on live systems, so the agent that would do them
-cannot approve them. `production_approve` and the blueprint's `authorisations` are refused for `deploy` and
+**Routine releases need no approval.** A game or app whose own pipeline deploys what merges does not gain anything from
+a second, manual gate after its checks: the merge already deployed it. When the approved blueprint says deployments are
+automatic (`deploy.approval: "automatic"`), the target is the project's own pipeline, the production sets up no
+infrastructure and has no hosted backend, the standard is not `sensitive`, and the release changes no deployment
+setting, deploying workflow, secret or env file, database schema or migration (measured against the Discovery baseline,
+approved exceptions included), `release.deploy` is issued without waiting for a person. It is accepted only when
+`verify-live` records, from GitHub's API, that the released commit is on the default branch and every check run and
+commit status on it passed, and, from the live URL, that it serves this build; and only if the project has not changed
+since the release was evaluated. GITCRAFT records it as a routine release with that evidence, never as an approval.
+The control that matters for these releases is the repository's: who may merge to the branch that deploys, and which
+checks it requires. GITCRAFT does not change branch protection and cannot replace it.
+
+Everything else is consequential and keeps the person's gate. Deploying and creating infrastructure use the session's
+credentials on live systems, so the agent that would do them cannot approve them. `production_approve` and the blueprint's `authorisations` are refused for `deploy` and
 `infrastructure` (a decline is accepted). A person approves in GitHub: the project's
 `.github/workflows/gitcraft-approval.yml` (template: `production/kit/release/gitcraft-approval.yml`) runs a job in the
 environment `production` or `infrastructure`, which must have **Required reviewers** and must **not** let
