@@ -16,7 +16,7 @@ def check(label, cond, detail=""):
 
 
 SLUG, HEAD, PREV = "owner/game", "a" * 40, "b" * 40
-CR = lambda name, status="completed", conclusion="success", id=1: {"id": id, "name": name, "status": status, "conclusion": conclusion, "app": {"slug": "github-actions"}}
+CR = lambda name, status="completed", conclusion="success", id=1, suite=1: {"id": id, "name": name, "status": status, "conclusion": conclusion, "app": {"slug": "github-actions"}, "check_suite": {"id": suite}}
 GREEN = [CR("test"), CR("test (hardware GPU)", id=2), CR("test (live site)", conclusion="skipped", id=3)]
 
 
@@ -82,6 +82,13 @@ check("the reason names the check", "test (hardware GPU)" in " ".join(out["a fai
 
 rerun, gh = gate(runs=[CR("test", conclusion="failure", id=1), CR("test", id=9), GREEN[1], GREEN[2]])
 check("a check that was run again is judged by its latest run", rerun["ok"] and rerun["merged"], rerun)
+
+# SNOW PATROL #68: the push's long jobs were still running while the pull request's copies of them, skipped, had newer ids
+twin = [GREEN[0], GREEN[1], CR("play", status="in_progress", conclusion=None, id=5, suite=1), CR("play", conclusion="skipped", id=9, suite=2)]
+g, gh = gate(runs=twin, previous=("test",))
+check("a skipped job in one workflow run never hides the same job still running in another", not g["ok"] and g["waiting"] and not gh.merges and "play" in " ".join(g["why"]), g)
+g, gh = gate(runs=[GREEN[0], GREEN[1], CR("play", conclusion="failure", id=5, suite=1), CR("play", conclusion="skipped", id=9, suite=2)], previous=("test",))
+check("nor the same job failed in another", not g["ok"] and not g["waiting"] and not gh.merges, g)
 
 # waiting: the checks finish while the gate polls
 gh = GitHub(runs=[GREEN[0], CR("test (hardware GPU)", status="in_progress", conclusion=None, id=2), GREEN[2]])

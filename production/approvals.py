@@ -185,7 +185,9 @@ def commit_checks(slug, sha, fetch=None):
         runs += got; page += 1
         if len(got) < 100: break
     latest = {}
-    for r in sorted(runs, key=lambda r: r.get("id") or 0): latest[(((r.get("app") or {}).get("slug")), r.get("name"))] = r
+    # one answer per job per check suite: a job run again replaces its earlier run in that suite, but the same job name
+    # in another suite (the push's run beside the pull request's) is its own check, and a skipped one never hides it
+    for r in sorted(runs, key=lambda r: r.get("id") or 0): latest[(((r.get("app") or {}).get("slug")), r.get("name"), (r.get("check_suite") or {}).get("id"))] = r
     for r in latest.values():
         out["names"].append(r.get("name"))
         if r.get("status") != "completed": out["pending"].append(r.get("name"))
