@@ -2,6 +2,7 @@
 
   python3 -m production start ["Run GITCRAFT: <anything>"] [--project DIR]   the one entry point (idea, spec, repo URL, project)
   python3 -m production verify-live <id> <url> [--submit]   after deploying: prove the live URL serves this release
+  python3 -m production merge-gate <project> <pr> [--merge] [--wait S]   merge only when every check on the PR has passed
   python3 -m production idea "<idea>" [--project DIR]               save an idea (nothing read or built)
   python3 -m production recon <id> [--depth quick|deep] [--findings FILE]   Recon work order / submit findings
   python3 -m production promote <id>                               idea → read-only Discovery → Decision Room
@@ -44,6 +45,12 @@ def main(argv=None):
     sb = sp.add_parser("submit"); sb.add_argument("id"); sb.add_argument("task"); sb.add_argument("--files", nargs="*"); sb.add_argument("--notes")
     sb.add_argument("--url"); sb.add_argument("--evidence"); sb.add_argument("--license"); sb.add_argument("--run", action="store_true")
     a = sp.add_parser("approve"); a.add_argument("id"); a.add_argument("task"); a.add_argument("--decline", action="store_true"); a.add_argument("--note"); a.add_argument("--choice")
+    mg = sp.add_parser("merge-gate", help="merge a pull request only when every check on it has passed (needs no repository settings; run from your own shell)")
+    mg.add_argument("project", help="the project folder, or owner/repo"); mg.add_argument("pr", type=int)
+    mg.add_argument("--merge", action="store_true", help="merge it when the gate passes, pinned to the commit that was checked")
+    mg.add_argument("--wait", type=int, default=0, help="seconds to wait for running checks (a failure ends the wait at once)")
+    mg.add_argument("--method", choices=["squash", "merge", "rebase"], default="squash")
+    mg.add_argument("--removed", action="append", default=[], help="a check this pull request deliberately removes (repeatable)")
     ae = sp.add_parser("approve-external", help="record a deployment/infrastructure approval a person gave in GitHub (verified via GitHub's API)")
     ae.add_argument("id"); ae.add_argument("task"); ae.add_argument("--run", required=True, help="URL of the approved gitcraft-approval.yml run")
     rp = sp.add_parser("report"); rp.add_argument("id")
@@ -105,6 +112,10 @@ def main(argv=None):
     elif o.cmd == "submit": out = engine.submit(o.id, o.task, o.files, o.notes, o.url, o.evidence, o.license, run_after=o.run)
     elif o.cmd == "approve": out = engine.approve(o.id, o.task, approved=not o.decline, note=o.note, choice=o.choice)
     elif o.cmd == "approve-external": out = engine.approve_external(o.id, o.task, o.run)
+    elif o.cmd == "merge-gate":
+        from . import mergegate
+        out = mergegate.run(o.project, o.pr, merge=o.merge, wait=o.wait, method=o.method, removed=o.removed)
+        print(json.dumps(out, indent=1)); return 0 if out["ok"] else 1
     elif o.cmd == "report": print(report.markdown(store.load(o.id))); return 0
     elif o.cmd == "list": out = store.list_all()
     elif o.cmd == "contracts": out = contracts.all_contracts()

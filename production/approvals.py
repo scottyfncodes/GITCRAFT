@@ -174,6 +174,31 @@ def verify(run_url, pid, task_id, approval_kind, repo=None, fetch=None):
 BAD = ("failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale")
 
 
+def commit_checks(slug, sha, fetch=None):
+    """{failed, pending, passed, names}: every check run and commit status GitHub has for a commit. A check that was run
+    again is judged by its latest run. Raises what fetch raises."""
+    fetch = fetch or _fetch
+    out = {"failed": [], "pending": [], "passed": 0, "names": []}
+    runs, page = [], 1
+    while page <= 10:
+        got = fetch(f"/repos/{slug}/commits/{sha}/check-runs?per_page=100&page={page}").get("check_runs") or []
+        runs += got; page += 1
+        if len(got) < 100: break
+    latest = {}
+    for r in sorted(runs, key=lambda r: r.get("id") or 0): latest[(((r.get("app") or {}).get("slug")), r.get("name"))] = r
+    for r in latest.values():
+        out["names"].append(r.get("name"))
+        if r.get("status") != "completed": out["pending"].append(r.get("name"))
+        elif r.get("conclusion") in BAD: out["failed"].append(f"{r.get('name')}: {r.get('conclusion')}")
+        else: out["passed"] += 1
+    for st in fetch(f"/repos/{slug}/commits/{sha}/status").get("statuses") or []:
+        out["names"].append(st.get("context"))
+        if st.get("state") in ("failure", "error"): out["failed"].append(f"{st.get('context')}: {st.get('state')}")
+        elif st.get("state") == "pending": out["pending"].append(st.get("context"))
+        else: out["passed"] += 1
+    return out
+
+
 def pipeline(project, fetch=None):
     """What GitHub says about the commit being released, for verify-live: {repository, commit, default_branch, merged,
     failed, pending, passed, error}. `merged`: the commit is on the default branch (True/False), or None when it could
@@ -190,21 +215,8 @@ def pipeline(project, fetch=None):
         out["default_branch"] = branch = fetch(f"/repos/{slug}").get("default_branch")
         cmp_ = fetch(f"/repos/{slug}/compare/{branch}...{head}")
         out["merged"] = cmp_.get("status") in ("identical", "behind")   # nothing on the commit that the default branch lacks
-        runs, page = [], 1
-        while page <= 10:
-            got = fetch(f"/repos/{slug}/commits/{head}/check-runs?per_page=100&page={page}").get("check_runs") or []
-            runs += got; page += 1
-            if len(got) < 100: break
-        latest = {}
-        for r in sorted(runs, key=lambda r: r.get("id") or 0): latest[(((r.get("app") or {}).get("slug")), r.get("name"))] = r   # a re-run replaces its earlier attempt
-        for r in latest.values():
-            if r.get("status") != "completed": out["pending"].append(r.get("name"))
-            elif r.get("conclusion") in BAD: out["failed"].append(f"{r.get('name')}: {r.get('conclusion')}")
-            else: out["passed"] += 1
-        for st in fetch(f"/repos/{slug}/commits/{head}/status").get("statuses") or []:
-            if st.get("state") in ("failure", "error"): out["failed"].append(f"{st.get('context')}: {st.get('state')}")
-            elif st.get("state") == "pending": out["pending"].append(st.get("context"))
-            else: out["passed"] += 1
+        c = commit_checks(slug, head, fetch)
+        out.update(failed=c["failed"], pending=c["pending"], passed=c["passed"])
     except urllib.error.HTTPError as e:
         out["error"] = f"GitHub answered {e.code}" + (" (a private repository needs GITHUB_TOKEN)" if e.code in (401, 403, 404) else "")
     except Exception as e:
