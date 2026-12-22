@@ -20,6 +20,12 @@ Entry points (each skill has the details):
   READY only when the acceptance report says READY. A routine release (the project's own pipeline, every
   gate passed) needs no approval: merge with green checks and prove it with `verify-live --submit`.
   Infrastructure and any other deployment are approved by the person in GitHub, never by you.
+- Merging a pull request, in any project: only through the merge gate, never a bare merge call:
+  `cd ~/.gitcraft/runtime && python3 -m production merge-gate <project folder> <pr> --merge --wait 1800`.
+  It merges only when every check on the PR has passed (hardware GPU jobs included) and has no
+  override. Never ask the person to change repository settings (branch protection, rulesets,
+  environments, permissions) for routine work: if you cannot write a setting, reach the same
+  result another way with the access you have, and mention the setting only as an optional extra.
 - "Run GITCRAFT report": `production_start` the same way (or
   `production_project_report`). Read-only: never edit code, merge or deploy. Only
   a VALID evaluation has an overall score, and an evaluator's failure is never a

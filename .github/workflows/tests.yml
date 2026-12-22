@@ -127,6 +127,9 @@ jobs:
       - name: Creative Review (advisory, never scored; technical output identical with and without it)
         run: python3 tests/test_creative.py
 
+      - name: Merge gate (a pull request merges only when every check has passed; no repository setting behind it)
+        run: python3 tests/test_merge_gate.py
+
       - name: Release verification (POW NOW PR #40 - blocker / unverified / advisory / pass stay distinct)
         run: python3 tests/test_release_verification.py
 

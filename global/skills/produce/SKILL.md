@@ -51,8 +51,14 @@ It works out the rest; the person never needs to know these tools.
 - Show the person the Discovery Report's state, evidence and inventory in a few lines, and the Decision Room's recommendations.
   Approval (`production_decide {approve: true}`) is theirs. Then the loop below from **Run**.
 - When you can read the repository's open issues (GitHub connection), pass them: `production_start {text, project, issues: [{number, title, labels}]}`.
-- Deliver in the project's own way: its branch and PR conventions, its CI, its deployment. Give the PR link and, when it deploys,
-  the live URL. After deploying, prove it from your shell: `python3 -m production verify-live <production> <url> --submit`
+- Deliver in the project's own way: its branch and PR conventions, its CI, its deployment. Merge only through the merge gate, never a
+  bare merge call: `python3 -m production merge-gate <project> <pr> --merge --wait 1800` (from your shell). It reads GitHub's record of
+  the PR's head commit and merges, pinned to that commit, only when every check has passed, none is running, and every check the last
+  merged PR ran (a hardware GPU job included) has reported. A refusal is final until the cause is fixed: there is no override, and
+  `--removed <check>` is only for a check the PR itself deliberately deletes. The gate needs no repository setting, so never make
+  branch protection, a ruleset, an environment or a permission a prerequisite, and never hand the person a settings checklist for
+  routine work. When a setting cannot be written from the session, get the same protection another way within the access you have.
+  Give the PR link and, when it deploys, the live URL. After deploying, prove it from your shell: `python3 -m production verify-live <production> <url> --submit`
   (this release by commit provenance — pass `--commit <deployed sha>` — or the entry page modulo content hashes; every asset
   the live page loads; icons, Pulse, phone + desktop in Chromium). A login wall or an older deployment fails: fix the deployment,
   never the check. A host the sandbox cannot reach is UNVERIFIED, not a defect: report DEPLOYED · VERIFICATION INCOMPLETE, never

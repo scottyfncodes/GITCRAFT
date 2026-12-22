@@ -77,7 +77,13 @@ approved exceptions included), `release.deploy` is issued without waiting for a 
 commit status on it passed, and, from the live URL, that it serves this build; and only if the project has not changed
 since the release was evaluated. GITCRAFT records it as a routine release with that evidence, never as an approval.
 The control that matters for these releases is the repository's: who may merge to the branch that deploys, and which
-checks it requires. GITCRAFT does not change branch protection and cannot replace it.
+checks it requires. GITCRAFT's own part of that control is the merge gate (`python3 -m production merge-gate`, `production/mergegate.py`):
+the agent merges only through it, and it merges only a pull request whose every check has passed, pinned to the commit
+it checked, with no override. It needs no repository setting, so branch protection is never a prerequisite and the
+person is never asked to configure it. What the gate cannot do is bind other people: someone with write access can
+still merge a failing pull request in GitHub's own interface. Branch protection is the only thing that stops that, and
+it stays the owner's optional choice; without it, such a merge is caught afterwards (the default branch's checks fail
+and `verify-live` refuses to record the release).
 
 Everything else is consequential and keeps the person's gate. Deploying and creating infrastructure use the session's
 credentials on live systems, so the agent that would do them cannot approve them. `production_approve` and the blueprint's `authorisations` are refused for `deploy` and

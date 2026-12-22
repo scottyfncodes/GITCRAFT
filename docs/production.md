@@ -137,6 +137,19 @@ production creates (Vercel, GitHub Pages), and a release that changes a deployme
 database schema or migration (`docs/security.md`, "Approvals"). To keep every deployment for yourself, revise the blueprint with
 `{"deploy": {"approval": "person"}}`. A production planned before this policy keeps the person's gate until its blueprint is revised to `"automatic"`.
 
+**Merging.** Claude merges a pull request only through the merge gate, which needs no repository settings:
+
+```bash
+python3 -m production merge-gate <project folder> <pr> --merge --wait 1800
+```
+
+It reads GitHub's record of the pull request's head commit and merges, pinned to that commit, only when the pull request is open and
+mergeable, at least one check ran, none failed, none is still running, and every job the last merged pull request ran (a hardware GPU
+job, for example) has reported on this one. `--wait` polls while checks run; a failure ends the wait. There is no override for a failed
+or missing check; `--removed <check>` exists only for a check the pull request itself deletes, and is recorded in the result. You are
+never asked to set up branch protection for this. If you want GitHub to stop *people* from merging a failing pull request by hand,
+branch protection is the tool, and it is optional.
+
 Claude then proves the deployment from its own shell (the tool sandbox has no network):
 
 ```bash
