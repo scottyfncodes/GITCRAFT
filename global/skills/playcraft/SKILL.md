@@ -57,7 +57,8 @@ Two requests, two entry points:
 - Report (use `pass_report.md`): what was wrong, what changed, why it matters, what was verified (and at
   which evidence level), what remains. Say plainly what was not tested (e.g. real-device performance:
   headless Chromium renders WebGL in software).
-- Open a PR in the game repo if that is the project's workflow; do not merge or deploy without permission.
+- Open a PR in the game repo if that is the project's workflow, and merge it only through the merge gate (`python3 -m production merge-gate
+  <project> <pr> --merge --wait 1800`): never a bare merge call or GitHub's interface, and never with a failed, running or missing check.
 
 ## The history (every run is kept)
 

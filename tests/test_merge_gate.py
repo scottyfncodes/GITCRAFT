@@ -3,7 +3,7 @@
 repository setting behind it. GitHub is a local fixture; nothing here contacts it or merges anything.
 
     python3 tests/test_merge_gate.py"""
-import os, sys, urllib.error
+import os, re, sys, urllib.error
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
 from production import mergegate
@@ -117,6 +117,13 @@ check("a project with no GitHub remote is refused", not g["ok"] and not g.get("m
 guide = {f: open(os.path.join(REPO, f)).read() for f in ("global/CLAUDE.md", "global/skills/produce/SKILL.md")}
 check("the agent's instructions say to merge only through the gate, and never to make repository settings a prerequisite",
       all("merge-gate" in t and "branch protection" in t and "never" in t.lower() for t in guide.values()))
+
+import glob
+every = {f: open(f).read() for f in [os.path.join(REPO, "global", "CLAUDE.md")] + glob.glob(os.path.join(REPO, "global", "skills", "*", "SKILL.md"))}
+stale = [os.path.relpath(f, REPO) for f, t in every.items() if re.search(r"(do not|don't|never|no) merge[s]?\b[^.\n]*without (the person|permission)|no merges", t, re.I)]
+check("no instruction still tells the agent to wait for permission before a routine merge (the gate is the permission)", not stale, stale)
+check("the instructions say routine work needs no check-in and that the agent adds no gate of its own",
+      "no check-in" in every[os.path.join(REPO, "global", "CLAUDE.md")] and "Add no gate or approval" in every[os.path.join(REPO, "global", "CLAUDE.md")])
 
 bad = [l for l, ok in results if not ok]
 print(f"\n{len(results) - len(bad)}/{len(results)} checks passed" + (f"; FAILED: {bad}" if bad else ""))
