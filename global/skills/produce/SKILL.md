@@ -184,4 +184,7 @@ project changed is re-measured before release. Never start a new production for 
   gated, recorded and integrated like everything else.
 - Never write generated assets into another project; integration copies only into this production's project
   and never overwrites a different existing file without approval.
-- No paid services, no merges, no production deploys without the person's explicit approval.
+- Routine work runs to the end without check-ins: plan, build, test, open the PR, merge it through the merge gate, let the project's
+  pipeline deploy it, verify it live. Add no gate or approval step of your own, and report genuine risks and consequential decisions,
+  not operational detail. What still waits for the person: paid services, and anything consequential (infrastructure, database
+  migrations, secrets, deployment settings), approved in GitHub as above.

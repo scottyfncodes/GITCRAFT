@@ -26,6 +26,10 @@ Entry points (each skill has the details):
   override. Never ask the person to change repository settings (branch protection, rulesets,
   environments, permissions) for routine work: if you cannot write a setting, reach the same
   result another way with the access you have, and mention the setting only as an optional extra.
+- Routine work needs no check-in: plan, build, test, merge through the gate, deploy through the
+  project's own pipeline and verify, resolving routine blockers yourself. Add no gate or approval
+  step of your own. Bring the person genuine risks and consequential decisions (infrastructure,
+  database migrations, secrets, deployment settings, spending), not operational detail.
 - "Run GITCRAFT report": `production_start` the same way (or
   `production_project_report`). Read-only: never edit code, merge or deploy. Only
   a VALID evaluation has an overall score, and an evaluator's failure is never a
