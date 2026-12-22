@@ -15,6 +15,9 @@ fixtures. Nothing here contacts GitHub, publishes a binary or runs a real escape
   run_script  MeshCraft scripts write only their declared outputs (kernel layer); a repository folder is refused
   approvals   deployment / infrastructure: production_approve and blueprint authorisations cannot grant them; only a
               GitHub environment approval verified through the API can, and every unverifiable case is refused
+              a routine release (deployments automatic in the approved blueprint, the project's own pipeline, nothing
+              consequential changed) is issued without a person and accepted only on the pipeline's evidence; every
+              other deployment, and every blueprint that does not say, keeps the person's gate
   ci          every third-party action is pinned to a commit SHA; builds use the pinned upstream commits; publishing
               is a separate workflow that checks the pins"""
 import glob, gzip, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -468,6 +471,129 @@ check("approvals: once approved in GitHub, the work order is issued to the agent
       store.load(pb["id"])["tasks"]["backend.provision"].get("reason"))
 srv = open(os.path.join(REPO, "studio", "server.py")).read()
 check("approvals: the MCP tool says deployment/infrastructure are refused there", "Deployment and infrastructure approvals are refused here" in srv)
+
+# ---------------------------------------------------------------- a routine release needs no person; everything else still does
+import copy
+from production import maturity
+game = os.path.join(ws, "digger"); os.makedirs(os.path.join(game, "src"))
+open(os.path.join(game, "index.html"), "w").write("<!doctype html><title>Digger</title><canvas></canvas><script type=module src=src/main.js></script>")
+open(os.path.join(game, "src", "main.js"), "w").write("const c=document.querySelector('canvas');requestAnimationFrame(function f(){requestAnimationFrame(f)});addEventListener('keydown',()=>{});\n" * 30)
+open(os.path.join(game, "vercel.json"), "w").write("{}")
+open(os.path.join(game, "package.json"), "w").write('{"name":"digger","version":"1.0.0"}')
+gslug = "owner/digger"
+sf.add_origin(game, gslug)
+git = lambda *a: subprocess.run(["git", "-C", game, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], capture_output=True, text=True, check=True).stdout.strip()
+git("add", "-A"); git("commit", "-q", "-m", "release"); sha = git("rev-parse", "HEAD")
+pg = engine.plan("Polish my finished game Digger and deploy it", game)
+check("routine: before the person answers, the blueprint does not say deployments are automatic", approvals.policy(store.load(pg["id"])["spec"]) == "person")
+engine.decide(pg["id"], approve=True)
+G = store.load(pg["id"]); dep = G["tasks"]["release.deploy"]
+check("routine: the deployment decision a person approves makes deployments automatic, through the project's own pipeline",
+      G["spec"]["deploy"].get("approval") == "automatic" and G["spec"]["deploy"].get("target") == "existing", G["spec"]["deploy"])
+base = json.load(open(os.path.join(G["store"], "baseline.json")))
+check("routine: an unchanged project with its own pipeline is a routine release", approvals.routine(G, dep, maturity.consequential(game, base)) == (True, []))
+
+
+def why(mut=None, files=None, remove=None):
+    """Why this is not routine ('' when it is), for a changed blueprint or project; the project is put back afterwards."""
+    g = copy.deepcopy(G); (mut or (lambda g: None))(g)
+    made = []
+    for rel, text in (files or {}).items():
+        q = os.path.join(game, rel); os.makedirs(os.path.dirname(q), exist_ok=True)
+        made.append((q, open(q).read() if os.path.exists(q) else None)); open(q, "w").write(text)
+    try: ok, w = approvals.routine(g, g["tasks"]["release.deploy"], maturity.consequential(game, base))
+    finally:
+        for q, was in made:
+            if was is None: os.remove(q)
+            else: open(q, "w").write(was)
+    return "" if ok else "; ".join(w)
+
+
+person = {
+    "a blueprint that does not say (made before the policy)": why(lambda g: g["spec"]["deploy"].pop("approval")),
+    "a blueprint that keeps deployments for a person": why(lambda g: g["spec"]["deploy"].update(approval="person")),
+    "a target the production deploys to itself (Vercel)": why(lambda g: g["spec"]["deploy"].update(target="vercel")),
+    "a production that sets up infrastructure": why(lambda g: g["tasks"].update({"backend.provision": {"work_order": {"approval": "infrastructure"}}})),
+    "a hosted backend": why(lambda g: g["spec"].update(backend={"provider": "postgres"})),
+    "the sensitive engineering standard": why(lambda g: g["spec"].update(engineering={"profile": "sensitive"})),
+    "a changed deployment setting": why(files={"vercel.json": '{"headers": []}'}),
+    "a new workflow that deploys": why(files={".github/workflows/deploy.yml": "on: push\n"}),
+    "a new env file": why(files={".env.production": "TOKEN=x\n"}),
+    "a database migration": why(files={"migrations/0002_drop_scores.sql": "drop table scores;\n"}),
+    "a changed schema": why(files={"prisma/schema.prisma": "model A { id Int @id }\n"}),
+}
+check("routine: every consequential release keeps the person's gate: " + ", ".join(person), all(person.values()), {k: v for k, v in person.items() if not v})
+check("routine: ordinary changes stay routine (game code, a test workflow, a stylesheet)",
+      why(files={"src/main.js": "export const v = 2;\n", ".github/workflows/verify.yml": "on: pull_request\n", "styles/app.css": "body{}\n"}) == "")
+check("routine: with no baseline to compare, what the release changes is unknown, so a person decides", "not measured" in "; ".join(approvals.routine(G, dep, None)[1]))
+check("routine: infrastructure is never routine, whatever the blueprint says",
+      approvals.routine(G, {"work_order": {"approval": "infrastructure"}}, [])[0] is False)
+
+# GitHub's record of the released commit
+P = lambda **kw: approvals.pipeline(game, sf.pipeline(gslug, sha, **kw))
+ok_p = P()
+check("pipeline: a commit on the default branch with every check passed is the evidence a routine release needs",
+      approvals.pipeline_ok(ok_p) and ok_p["commit"] == sha and ok_p["default_branch"] == "main" and ok_p["passed"] == 2, ok_p)
+bad = {"a commit that is not merged (ahead of the default branch)": P(merged="ahead"), "a diverged commit": P(merged="diverged"),
+       "a failed check": P(runs=[{"id": 1, "name": "test", "status": "completed", "conclusion": "failure", "app": {"slug": "github-actions"}}]),
+       "a cancelled check": P(runs=[{"id": 1, "name": "test", "status": "completed", "conclusion": "cancelled", "app": {"slug": "github-actions"}}]),
+       "a check still running": P(runs=[{"id": 1, "name": "test", "status": "in_progress", "conclusion": None, "app": {"slug": "github-actions"}}]),
+       "a failed deployment status": P(statuses=[{"context": "Vercel", "state": "failure"}]), "a pending status": P(statuses=[{"context": "Vercel", "state": "pending"}]),
+       "GitHub unreachable": P(fail="network"), "a repository GitHub will not show": P(fail="404"), "no record at all": None}
+check("pipeline: nothing else is accepted: " + ", ".join(bad), not any(approvals.pipeline_ok(v) for v in bad.values()), {k: v for k, v in bad.items() if approvals.pipeline_ok(v)})
+rerun = P(runs=[{"id": 1, "name": "test", "status": "completed", "conclusion": "failure", "app": {"slug": "github-actions"}},
+                {"id": 2, "name": "test", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}}])
+check("pipeline: a check that was run again is judged by its latest run", approvals.pipeline_ok(rerun), rerun)
+check("pipeline: a project with no GitHub remote has no record (and so can never be accepted as routine)", approvals.pipeline(ws) is None)
+
+from production import live, verification as V
+
+
+def live_checks(**kw):
+    got, d = [], {}
+    live._pipeline(game, got.append, d, sf.pipeline(gslug, sha, **kw))
+    return {V.category(c) for c in got}, d
+
+
+check("verify-live: a merged commit with passing checks is recorded as PASS, with the pipeline in the deployment record",
+      live_checks()[0] == {V.PASS} and live_checks()[1]["pipeline"]["merged"] is True)
+check("verify-live: an unmerged commit or a failed check is a BLOCKER; a running check or an unreachable GitHub is UNVERIFIED, never a pass",
+      V.BLOCKER in live_checks(merged="ahead")[0] and V.BLOCKER in live_checks(statuses=[{"context": "Vercel", "state": "failure"}])[0]
+      and live_checks(statuses=[{"context": "Vercel", "state": "pending"}])[0] == {V.PASS, V.UNVERIFIED} and live_checks(fail="network")[0] == {V.UNVERIFIED})
+
+# the engine: issued without a person, accepted only on that evidence
+t0 = G["tasks"]["release.deploy"]
+engine._issue(G, t0)
+check("routine: the engine issues the deployment work order without waiting for a person, and records nothing as approved",
+      t0["state"] == "awaiting_agent" and t0.get("routine_release") and not t0.get("approved") and not t0.get("external_approval"), (t0["state"], t0.get("reason")))
+Gp = copy.deepcopy(G); Gp["spec"]["deploy"].pop("approval"); tp = Gp["tasks"]["release.deploy"]; tp["state"] = "pending"; tp.pop("routine_release", None)
+engine._issue(Gp, tp)
+check("routine: a blueprint that does not say still stops for a person in GitHub", tp["state"] == "needs_approval" and "approve-external" in tp.get("reason", ""), tp.get("reason"))
+
+
+def record(pipe):
+    q = os.path.join(ws, "live-check.json")
+    json.dump({"department": "production", "action": "verify_live", "status": "ok", "request": {"url": "https://digger.example"}, "checks": [],
+               "deployment": {"serving": True, **({"pipeline": pipe} if pipe else {})}}, open(q, "w"))
+    return q
+
+
+acc = engine._routine_evidence(G, t0, record(ok_p))
+check("routine: accepted on the pipeline's record, which is kept as the evidence", acc["ok"] and acc["record"]["commit"] == sha, acc)
+refused = {k: engine._routine_evidence(G, t0, record(v)) for k, v in bad.items()}
+check("routine: a deployment whose commit is unmerged, whose checks failed or are running, or that GitHub could not confirm is not accepted",
+      not any(v["ok"] for v in refused.values()), {k: v for k, v in refused.items() if v["ok"]})
+Gs = copy.deepcopy(G); Gs["tasks"]["release.deploy"].pop("routine_release")
+check("routine: a deployment that was held for a person cannot be submitted as routine",
+      not engine._routine_evidence(Gs, Gs["tasks"]["release.deploy"], record(ok_p))["ok"])
+open(os.path.join(game, "src", "main.js"), "a").write("// changed after the release was evaluated\n")
+moved = engine._routine_evidence(G, t0, record(ok_p))
+check("routine: a project that changed after the release was evaluated is not accepted", not moved["ok"] and "changed after" in moved["detail"], moved)
+try:
+    engine.approve(pg["id"], "release.deploy", approved=True, note="the agent says it is routine"); msg = None
+except (approvals.NotApproved, ValueError) as e:
+    msg = str(e)
+check("routine: production_approve still cannot approve a deployment", msg is not None and not store.load(pg["id"])["tasks"]["release.deploy"].get("approved"), msg)
 
 # ================================================================ ci (F-14)
 uses = []

@@ -33,3 +33,20 @@ def github(pid, task, repo, env="production", approved=True, user_type="User", r
         if path == f"/repos/{repo}/environments/{env}": return envinfo
         raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
     return fetch
+
+
+def pipeline(repo, sha, merged="identical", runs=None, statuses=None, fail=None, branch="main"):
+    """GitHub's record of a released commit, for approvals.pipeline(): the default branch, the compare, check runs, statuses."""
+    runs = [{"id": 1, "name": "test", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}}] if runs is None else runs
+    statuses = [{"context": "Vercel", "state": "success"}] if statuses is None else statuses
+
+    def fetch(path, token=None):
+        if fail == "network": raise OSError("no route to host")
+        if fail == "404": raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
+        if path == f"/repos/{repo}": return {"default_branch": branch}
+        if path == f"/repos/{repo}/compare/{branch}...{sha}": return {"status": merged}
+        if path.startswith(f"/repos/{repo}/commits/{sha}/check-runs"): return {"check_runs": runs if path.endswith("page=1") else []}
+        if path == f"/repos/{repo}/commits/{sha}/status": return {"statuses": statuses}
+        raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
+    return fetch
+

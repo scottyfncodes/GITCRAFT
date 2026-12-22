@@ -17,8 +17,9 @@ Entry points (each skill has the details):
   or a whole deliverable from one master prompt: follow the `produce` skill and
   call studiocraft `production_start` with the person's words verbatim and the
   project folder. Nothing is built before a person approves the blueprint; report
-  READY only when the acceptance report says READY. Deployment and infrastructure
-  approvals are given by the person in GitHub, never by you.
+  READY only when the acceptance report says READY. A routine release (the project's own pipeline, every
+  gate passed) needs no approval: merge with green checks and prove it with `verify-live --submit`.
+  Infrastructure and any other deployment are approved by the person in GitHub, never by you.
 - "Run GITCRAFT report": `production_start` the same way (or
   `production_project_report`). Read-only: never edit code, merge or deploy. Only
   a VALID evaluation has an overall score, and an evaluator's failure is never a

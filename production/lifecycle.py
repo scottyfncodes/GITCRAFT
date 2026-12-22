@@ -182,10 +182,12 @@ def decisions(spec, disc, icon_state=None):
             {"value": "github_pages", "label": "GitHub Pages", "tradeoff": "free static hosting from the repository; static sites and games only"},
             {"value": "no_deploy", "label": "Don't deploy", "tradeoff": "you get the verified project and report only"}]
         rec = "existing" if found else ("vercel" if asked else "no_deploy")   # an existing pipeline is how this project delivers
-        if (spec.get("mode") or {}).get("workflow") != "review": out.append(_d("deployment", "Where it goes live", "Deploy it once every check passes? You approve the deploy itself at release; it counts as live only after "
-                      "GITCRAFT opens the live URL and finds this exact build there.", rec, opts,
+        if (spec.get("mode") or {}).get("workflow") != "review": out.append(_d("deployment", "Where it goes live", "Deploy it once every check passes? A routine release through the project's own "
+                      "pipeline goes live with no further check-in: every gate must pass, the released commit must be merged with its checks green, and it "
+                      "counts as live only after GITCRAFT opens the live URL and finds this exact build there. New hosting, infrastructure, database "
+                      "migrations and changes to secrets or deployment settings still wait for your approval in GitHub.", rec, opts,
                       {o["value"]: ({"features": {"deploy": False}, "deploy": {"target": None}} if o["value"] == "no_deploy" else
-                                    {"features": {"deploy": True}, "deploy": {"target": o["value"], "found": found}}) for o in opts},
+                                    {"features": {"deploy": True}, "deploy": {"target": o["value"], "found": found, "approval": "automatic"}}) for o in opts},
                       ("you asked for it to go live" if asked else "you didn't ask for deployment") + (f"; found {', '.join(found[:3])}" if found else "")))
         if spec.get("backend", {}).get("needed"):
             out.append(_d("backend", "Where its data lives", "It needs shared data (" + ", ".join((spec["backend"].get("because") or [])[:3]) + "). Use a hosted Postgres database "

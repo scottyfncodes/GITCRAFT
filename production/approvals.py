@@ -1,9 +1,21 @@
-"""Approvals the acting agent cannot grant itself: deployment and infrastructure.
+"""Approvals the acting agent cannot grant itself: infrastructure, and any deployment that is not routine.
 
 Every other approval (the app icon, the style and design picks, replacing assets, an escalated re-run) is a person's
-choice relayed through production_approve. Deploying to production and creating infrastructure (a database, hosting)
-are different: they change live systems with the session's credentials, so the session must not be able to say yes on
-the person's behalf. For these two kinds:
+choice relayed through production_approve. Creating infrastructure (a database, hosting) and deploying to production
+change live systems with the session's credentials, so the session must not be able to say yes on the person's behalf.
+
+A ROUTINE RELEASE needs no approval at all, a person's or the agent's (routine(), below). It is a release that the
+project's own pipeline deploys when a pull request merges, in a production whose blueprint says deployments are
+automatic (deploy.approval: "automatic", a decision the person approves with the blueprint), that sets up no
+infrastructure and changes no deployment setting, secret or database schema. Nothing is approved in its place: the
+person's gate is replaced by measurements, and a release that fails one is not deployed-and-verified:
+
+  * every release gate passed (release.deploy depends on release.report, as before);
+  * verify-live (production/live.py) proves from GitHub's API that the released commit is on the repository's default
+    branch and that every check GitHub ran on it passed, and from the live URL that it serves this exact build;
+  * the engine accepts the deployment only with that record (engine.submit).
+
+Anything else is CONSEQUENTIAL and keeps the person's gate:
 
   * production_approve, engine.approve and the blueprint's `authorisations` are refused (fail closed);
   * the only way through is approve_external(): a GitHub Actions run of the project's `gitcraft-approval.yml` workflow
@@ -16,8 +28,10 @@ the person's behalf. For these two kinds:
 
 What GitHub enforces is the independent part: the agent can start the workflow but cannot approve its own run, as long
 as its GitHub credentials cannot review deployments (check the Claude GitHub App's permissions) and administrators may
-not bypass the environment's protection (docs/security.md, "Approvals"). GITCRAFT's own records are not a security
-boundary against code with shell access; they make sure GITCRAFT never treats the agent's word as the approval.
+not bypass the environment's protection (docs/security.md, "Approvals"). For a routine release the independent part
+is the repository itself: who may merge to the branch that deploys, and the checks that branch requires. GITCRAFT's
+own records are not a security boundary against code with shell access; they make sure GITCRAFT never treats the
+agent's word as the approval, and never records an approval nobody gave.
 """
 import json, os, re, subprocess, urllib.error, urllib.request
 
@@ -40,14 +54,40 @@ def external(task):
     return kind(task) in EXTERNAL
 
 
+def policy(spec):
+    """"automatic" or "person". A blueprint that does not say (every record made before the policy existed) keeps the
+    person's gate: what a person approved is never widened for them."""
+    return "automatic" if ((spec or {}).get("deploy") or {}).get("approval") == "automatic" else "person"
+
+
+def routine(prod, task, changes=None):
+    """(True, []) when this deployment may go ahead on measurements alone; (False, [why a person decides]) otherwise.
+    `changes` is maturity.consequential() for the project against its Discovery baseline (None: not measured)."""
+    if kind(task) != "deploy": return False, [f"{kind(task)} always needs a person"]
+    spec = prod.get("spec") or {}
+    why = []
+    if policy(spec) != "automatic": why.append("the approved blueprint keeps deployments for a person (deploy.approval is not \"automatic\")")
+    target = (spec.get("deploy") or {}).get("target")
+    if target != "existing":
+        why.append(f"the deployment target ({target or 'none'}) is not the project's own pipeline: hosting is set up or deployed to with the session's credentials")
+    infra = sorted(i for i, t in (prod.get("tasks") or {}).items() if kind(t) == "infrastructure")
+    if infra: why.append("this production sets up infrastructure (" + ", ".join(infra) + ")")
+    if (spec.get("backend") or {}).get("provider") not in (None, "local"): why.append("the release has a hosted backend (its data and schema change with it)")
+    if (spec.get("engineering") or {}).get("profile") == "sensitive": why.append("the engineering standard is 'sensitive'")
+    if changes is None: why.append("no Discovery baseline to compare the project against, so what the release changes was not measured")
+    else: why += changes
+    return not why, why
+
+
 def title(pid, task_id):
     """The run name the workflow gives itself (run-name), which verify() requires: ties the run to one decision."""
     return f"GITCRAFT approval: {pid} {task_id}"
 
 
-def how(prod, task):
+def how(prod, task, why=None):
     env = EXTERNAL[kind(task)]
-    return (f"{kind(task)} needs a person's approval in GitHub; the agent cannot grant it. 1) Once per repository: add {WORKFLOW} "
+    because = (" This is not a routine release: " + "; ".join(why) + ".") if why else ""
+    return (f"{kind(task)} needs a person's approval in GitHub; the agent cannot grant it.{because} 1) Once per repository: add {WORKFLOW} "
             f"(copy {os.path.relpath(TEMPLATE, os.path.dirname(os.path.dirname(TEMPLATE)))}) and create the GitHub environment '{env}' with "
             f"Required reviewers (the person) and administrators NOT allowed to bypass. 2) Run the workflow with production={prod['id']} "
             f"task={task['id']} environment={env}. 3) The person approves the run in GitHub. 4) Record it: "
@@ -128,3 +168,51 @@ def verify(run_url, pid, task_id, approval_kind, repo=None, fetch=None):
             "triggered_by": trigger, "same_identity": same, "prevent_self_review": self_review,
             "required_reviewers": sorted({(r.get("reviewer") or {}).get("login") or (r.get("reviewer") or {}).get("slug") or "?" for r in reviewers}),
             "warnings": warnings, "verified_via": "GitHub REST API"}
+
+
+# ---------------------------------------------------------------- a routine release: the pipeline's own evidence
+BAD = ("failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale")
+
+
+def pipeline(project, fetch=None):
+    """What GitHub says about the commit being released, for verify-live: {repository, commit, default_branch, merged,
+    failed, pending, passed, error}. `merged`: the commit is on the default branch (True/False), or None when it could
+    not be established. Read-only, through GitHub's REST API; nothing is inferred from local state except HEAD."""
+    fetch = fetch or _fetch
+    slug = project_repo(project)
+    if not slug: return None
+    try: head = subprocess.run(["git", "-C", project, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception: head = ""
+    out = {"repository": slug, "commit": head or None, "default_branch": None, "merged": None, "failed": [], "pending": [], "passed": 0,
+           "error": None, "verified_via": "GitHub REST API"}
+    if not re.fullmatch(r"[0-9a-f]{40}", head): out["error"] = "the project has no commit to release"; return out
+    try:
+        out["default_branch"] = branch = fetch(f"/repos/{slug}").get("default_branch")
+        cmp_ = fetch(f"/repos/{slug}/compare/{branch}...{head}")
+        out["merged"] = cmp_.get("status") in ("identical", "behind")   # nothing on the commit that the default branch lacks
+        runs, page = [], 1
+        while page <= 10:
+            got = fetch(f"/repos/{slug}/commits/{head}/check-runs?per_page=100&page={page}").get("check_runs") or []
+            runs += got; page += 1
+            if len(got) < 100: break
+        latest = {}
+        for r in sorted(runs, key=lambda r: r.get("id") or 0): latest[(((r.get("app") or {}).get("slug")), r.get("name"))] = r   # a re-run replaces its earlier attempt
+        for r in latest.values():
+            if r.get("status") != "completed": out["pending"].append(r.get("name"))
+            elif r.get("conclusion") in BAD: out["failed"].append(f"{r.get('name')}: {r.get('conclusion')}")
+            else: out["passed"] += 1
+        for st in fetch(f"/repos/{slug}/commits/{head}/status").get("statuses") or []:
+            if st.get("state") in ("failure", "error"): out["failed"].append(f"{st.get('context')}: {st.get('state')}")
+            elif st.get("state") == "pending": out["pending"].append(st.get("context"))
+            else: out["passed"] += 1
+    except urllib.error.HTTPError as e:
+        out["error"] = f"GitHub answered {e.code}" + (" (a private repository needs GITHUB_TOKEN)" if e.code in (401, 403, 404) else "")
+    except Exception as e:
+        out["error"] = f"GitHub's API could not be reached ({type(e).__name__})"
+    return out
+
+
+def pipeline_ok(p):
+    """The record a routine release is accepted on: merged, nothing failed, nothing still running, read without error."""
+    return bool(p) and p.get("merged") is True and not p.get("failed") and not p.get("pending") and not p.get("error")
+

@@ -126,7 +126,18 @@ Every web project's Decision Room asks **where it goes live**:
 - GitHub Pages;
 - or not at all.
 
-You approve the deploy itself at release (`release.deploy` needs `deploy`). Claude deploys to that target, then proves it from its own shell (the tool sandbox has no network):
+A routine release needs no further check-in. When the project's own pipeline deploys what merges and the blueprint says deployments are automatic
+(`deploy.approval: "automatic"`, what the deployment decision sets), `release.deploy` is issued as soon as every release gate has passed, and it is
+accepted only on measurements: the released commit is on the repository's default branch, every check GitHub ran on it passed, and the live URL
+serves that exact build. A failed gate, a failed or still-running check, an unmerged commit or a different build at the URL leaves it open.
+Nothing is recorded as approved, because nobody approved it.
+
+You still approve, in GitHub, anything that is not routine: setting up hosting or a database (`backend.provision`), a deployment to a target the
+production creates (Vercel, GitHub Pages), and a release that changes a deployment setting, a workflow that deploys, a secret or env file, or a
+database schema or migration (`docs/security.md`, "Approvals"). To keep every deployment for yourself, revise the blueprint with
+`{"deploy": {"approval": "person"}}`. A production planned before this policy keeps the person's gate until its blueprint is revised to `"automatic"`.
+
+Claude then proves the deployment from its own shell (the tool sandbox has no network):
 
 ```bash
 python3 -m production verify-live <production> https://your-app.vercel.app --submit
