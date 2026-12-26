@@ -1,8 +1,9 @@
 // Sound that is ready on the first touch and never late. Files are decoded up front; a sound with no file yet plays a placeholder
 // tone, so the game is audible (and tunable) before the real assets arrive. Every play varies its pitch a little.
+import { save } from './save.js';
 export function audio(key) {
   let ac = null, out, sfx, tune, wide; const raw = {}, buf = {}, last = {}, log = [], loops = {};
-  let muted = localStorage.getItem(key + '_muted') === '1', level = 0;
+  let muted = save.get(key + '_muted') === '1', level = 0;
   const decode = (n) => raw[n] && ac && !buf[n] && raw[n].then((b) => b && ac.decodeAudioData(b.slice(0))).then((b) => { if (b) buf[n] = b; }).catch(() => {});
   const wake = () => {
     if (!ac) {
@@ -30,7 +31,7 @@ export function audio(key) {
     // call it once for the music and once for each ambience: every name loops on its own from the first input
     music(name) { const go = () => { if (loops[name] || !raw[name]) return; if (!ac || !buf[name]) { setTimeout(go, 250); return; } const l = loops[name] = ac.createBufferSource(); l.buffer = buf[name]; l.loop = true; l.connect(wide); l.start(); }; go(); },
     intensity(v) { const n = Math.max(0, Math.min(1, v)); if (Math.abs(n - level) > 0.01) { level = n; apply(); } },   // 0 muffled (menus) … 1 wide open
-    mute(v = !muted) { muted = v; localStorage.setItem(key + '_muted', v ? '1' : '0'); wake(); apply(); return muted; },
+    mute(v = !muted) { muted = v; save.set(key + '_muted', v ? '1' : '0'); wake(); apply(); return muted; },
     get muted() { return muted; }, log,
   };
 }

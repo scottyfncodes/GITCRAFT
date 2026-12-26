@@ -5,6 +5,7 @@ import { loop } from './kit/loop.js';
 import { input } from './kit/input.js';
 import { feel } from './kit/feel.js';
 import { audio } from './kit/audio.js';
+import { save } from './kit/save.js';
 
 const $ = (id) => document.getElementById(id), KEY = '{{SLUG}}';
 addEventListener('error', (e) => { $('error').textContent = `Something went wrong: ${e.message}`; $('error').hidden = false; });
@@ -19,7 +20,7 @@ const ANSWERS = {
   fail: (e) => { time.freeze(90); fx.shake(0.9); fx.flash(C.danger); fx.burst(e.x, e.y, { n: 46, color: C.primary, speed: 340, life: 0.9, size: 6 }); snd.play('fail', { vary: 0 }); navigator.vibrate?.(60); },
 };
 
-let world = create(1), bot = null, seed = 0, best = Number(localStorage.getItem(KEY + '_best') || 0), until = 0, paused = false, state = 'title';
+let world = create(1), bot = null, seed = 0, best = Number(save.get(KEY + '_best') || 0), until = 0, paused = false, state = 'title';
 const show = () => { $('title').hidden = state !== 'title'; $('over').hidden = state !== 'over'; $('paused').hidden = !paused; $('pause').hidden = state !== 'playing'; $('score').hidden = state === 'title' || state === 'over'; };
 // start() plays. start('practised', 7, (w) => w.t > 40) lets a bot play a seed up to a moment, at once: rules.js is pure, so any moment
 // is one call away. The shot list and the play pass use it as window.__game.watch(...).
@@ -29,7 +30,7 @@ function start(who = query.get('bot'), n = Number(query.get('seed')) || (Date.no
   state = 'playing'; paused = false; time.scale = 1; hands.read(); snd.play('start'); snd.music('music'); show();
 }
 function finish() {
-  const record = world.score > best; if (record) localStorage.setItem(KEY + '_best', best = world.score);
+  const record = world.score > best; if (record) save.set(KEY + '_best', best = world.score);
   state = 'over'; until = performance.now() + 350;                               // a tap meant for the game never skips the result
   $('final').textContent = world.score; $('best').textContent = record ? 'New best' : `Best ${best}`; $('over').classList.toggle('record', record); if (record) snd.play('best'); show();
 }
