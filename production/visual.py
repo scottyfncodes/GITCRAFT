@@ -213,7 +213,8 @@ def designs_work_order(spec, vs):
             "Each design is one self-contained HTML file (inline CSS; fonts as files beside it, e.g. copied from production/kit/atlas/fonts with their notice) "
             "rendered as a phone really shows it (browser.png: 390x664, an iPhone browser with its toolbars up; design for THIS size first), full screen (phone.png, 390x844) and "
             "desktop (1440x900): `node production/kit/atlas/shoot.mjs <design>/index.html <design>` writes all three."
-            + (" Also a play frame: the same design during play (play.png, at least 960x540), e.g. the atlas painter with this design's palette, or the HTML in a play state." if game else ""),
+            + (" Also a play frame: the same design during play (play.png), framed as the game will be: portrait 390x844 for a game held upright (--play=portrait), else at least 960x540 (--play). It is "
+               "the atlas painter with this design's palette, or the HTML in a play state." if game else ""),
             "Follow the craft floor (ui-design references/craft.md): one type scale, one spacing scale, 44 px targets, safe areas, text contrast 4.5:1.",
             "Range is the point: three colourways of one layout are one design. Before you show them, shrink each title and each play frame to about 120 px wide in "
             "grayscale and compare (python3 -m production same-picture <a.png> <b.png>): if two read as the same picture, replace one. The gate measures this (layout "
@@ -257,7 +258,8 @@ def direction_lines(spec, vs):
           "first " + ("win" if game else "success") + ", the results screen). Each gets its own work order and its own capture.",
           f"The shot list: write {rel}/shots.json in the project (the format is in docs/visual-direction.md): named shots with the scripted steps that "
           "reach each one and a wait for REAL content (a selector, text or a JS condition such as window.__game.state === 'playing'), never a fixed delay "
-          "over a loading screen. " + ("At least: title fully loaded, mid-play, one shot per moment, fail, results." if game else
+          "over a loading screen. " + ("At least: title fully loaded, mid-play, one shot per moment, fail, results. Late moments are reached at once, "
+                                         "never waited for: an eval step on the starter's window.__game.watch('practised', 7, (w) => w.t > 40) plays the seed up to there." if game else
                                          "At least: the main screens, one shot per moment, and an empty or error state.")
           + " PIXELCRAFT, PLAYCRAFT and the visual review all use it; a shot that cannot be reached is reported as not seen, never judged."]
     return L
@@ -288,7 +290,7 @@ def review_work_order(spec, rnd):
                 "Judge each signature moment from its sequence (before, peak, after), as an event at phone size (`moments`): a small label appearing is not a moment. "
                 "If it does not land, that is a gap against moment:<id>.",
                 "After a round of fixes every shot has been shot again: say for each earlier gap whether it is closed (`previous`), and look for new gaps the fixes caused.",
-                "List what matches (with evidence) and every visible gap as {id, shot, against, gap, fix, evidence, basis: observed_render, severity: major|minor}. "
+                "List what matches (with evidence) and every visible gap as {id, shot, against (target, style, moment:<id> or reference:<file>), gap, fix, evidence, basis: observed_render, severity: major|minor}. "
                 "A gap is something a person would see in the screenshot (a colour that is not the palette, type that is not the chosen face, a composition "
                 "that lost its focal point, a moment that does not read). The fix says what to change in the project.",
                 "No scores, ratings or points. Fun, engaging and similar are playtest hypotheses, never observations. Say 'assessment', never 'verdict'.",
@@ -449,7 +451,7 @@ def validate_designs(path, base=None):
             if not sz: miss.append(f"{d.get('id')}.{k}"); continue
             if k in ("phone", "browser") and not sz[1] > sz[0]: miss.append(f"{d.get('id')}.{k} is not portrait {sz}")
             if k == "browser" and abs(sz[1] / sz[0] - BROWSER[1] / BROWSER[0]) > 0.03: miss.append(f"{d.get('id')}.browser is not {BROWSER[0]}x{BROWSER[1]} {sz}")
-            if k in ("desktop", "play") and not sz[0] > sz[1]: miss.append(f"{d.get('id')}.{k} is not landscape {sz}")
+            if k == "desktop" and not sz[0] > sz[1]: miss.append(f"{d.get('id')}.{k} is not landscape {sz}")
         if not os.path.isfile(_abs(base, str(d.get("html") or ""))): miss.append(f"{d.get('id')}.html")
     _check(out, f"every design: its HTML, a full-screen phone render, the same screen in a real phone browser ({BROWSER[0]}x{BROWSER[1]}, toolbars up) and a desktop render"
            + (", and a play frame" if game else ""), not miss, miss or None)
@@ -561,6 +563,15 @@ def validate_direction(path, base=None, project=None):
 validate_direction.wants_project = True
 
 
+def _game_direction(sfx, music):
+    """The direction gate for a new game: everything above, plus its sounds, its music and how long a run lasts."""
+    def check(path, base=None, project=None):
+        from . import direction
+        return validate_direction(path, base, project) + direction.validate_game(_json(path) or {}, sfx, music)
+    check.wants_project = True
+    return check
+
+
 def validate_review(path, base=None):
     """The in-production visual review against its pack: the Creative Review's rules plus visual gaps."""
     R = _json(path)
@@ -573,7 +584,8 @@ def validate_review(path, base=None):
 
 
 VALIDATORS = {"visual_styles": validate_styles, "visual_designs": validate_designs, "visual_shots": validate_shots,
-              "direction_visual": validate_direction, "visual_review": validate_review}
+              "direction_visual": validate_direction, "visual_review": validate_review,
+              **{"direction_game" + k: _game_direction("sfx" in k, "music" in k) for k in ("", "_sfx", "_music", "_sfxmusic")}}
 
 
 # ---------------------------------------------------------------- pages (neutral frame: the candidates are the only colour)
@@ -664,6 +676,13 @@ def split_design_choice(choice, designs):
     ic = next((o for o in opts if o.get("id") == iid.strip()), None) if iid.strip() else (opts[0] if opts else None)
     if iid.strip() and not ic: raise ValueError(f"design {did} has no icon option {iid!r} (its icons: {[o.get('id') for o in opts]})")
     return d, ic
+
+
+def product_name(designs, note=None):
+    """The name of a product the request left unnamed: what the person said with their pick ("call it Dusk"), else the designs' own."""
+    m = re.search(r"\b(?:call|name) it\s+(?:[\"'“‘]([^\"'”’]{2,30})[\"'”’]|([A-Z][\w'-]*(?: [A-Z][\w'-]*){0,3}))", note or "")
+    n = ((m and (m.group(1) or m.group(2))) or str(designs.get("product_name") or "")).strip()
+    return n if 1 < len(n) <= 30 and not re.search(r"[<>&\"\\\\\n{}`$]", n) else None
 
 
 def design_page(designs, base, out_dir, title, chosen=None, note=None, crumbs="", icon=None):

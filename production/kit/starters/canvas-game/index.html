@@ -6,6 +6,7 @@
   <title>{{TITLE}}</title>
   <meta name="description" content="{{TITLE}} by HaveAnApp">
   <meta name="author" content="HaveAnApp">
+  <meta name="theme-color" content="#14161f">
   <!-- App Icon Studio: icon.derivatives replaces this block with its icons.snippet.json head -->
   <link rel="icon" href="assets/icons/favicon.ico" sizes="48x48">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180">
@@ -14,10 +15,15 @@
 </head>
 <body>
   <canvas id="game" aria-label="{{TITLE}}"></canvas>
-  <div class="hud"><button id="pause" type="button">Pause</button><button id="mute" type="button">Sound on</button></div>
-  <div class="title" id="title"><h1>{{TITLE}}</h1><p>Tap or press Space to start</p>
-    <p class="haveanapp-byline" data-haveanapp>{{TITLE}} <a class="haveanapp-byline__by" href="https://haveanapp.com" rel="noopener" target="_blank">by HaveAnApp</a></p></div>
+  <output class="score" id="score" hidden>0</output>
+  <div class="hud"><button id="mute" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+    <button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <section class="screen" id="title"><h1>{{TITLE}}</h1><p class="go">Tap to start</p>
+    <p class="haveanapp-byline" data-haveanapp>{{TITLE}} <a class="haveanapp-byline__by" href="https://haveanapp.com" rel="noopener" target="_blank">by HaveAnApp</a></p></section>
+  <section class="screen" id="over" hidden aria-live="polite"><p class="final" id="final">0</p><p id="best">Best 0</p><p class="go">Tap to go again</p></section>
+  <section class="screen" id="paused" hidden><h2>Paused</h2><p class="go">Tap to carry on</p></section>
   <p class="error" id="error" role="alert" hidden></p>
-  <script src="game.js"></script>
+  <script type="module" src="game.js"></script>
 </body>
 </html>

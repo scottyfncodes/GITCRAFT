@@ -589,7 +589,7 @@ person**; they are never counted as passed. Format, gate and a worked example: [
 
 - **The assignment reading is rule-based too.** It quotes its reason and the Decision Room's scope decision corrects it. A request that mixes jobs ("fix the crash and redesign the menu") is read as one job, the first that matches in the table's order (a repair before a redesign before a gameplay pass); say so in the Decision Room if that is wrong.
 - **The direction gate measures completeness, not taste.** A direction can pass and still be a poor idea. Only looking at the build, PIXELCRAFT, PLAYCRAFT and a person can say.
-- **The direction steers the build and the identity, not yet the departments.** Sound, level and effect tasks take their parameters from the prompt at planning time and run in parallel with the direction.
+- **The direction steers the build, the identity and a new game's sound, not yet every department.** Level and effect tasks take their parameters from the prompt at planning time and run in parallel with the direction.
 
 - **Intake is rule-based** (`rules.json`) and deterministic. It records why it chose each value, but it can misread an unusual prompt. Claude is expected to read the spec and correct it with `overrides`.
 - **Code is the agent's job.** The engine can't write a game. It hands Claude a work order with every input and verifies the result by measuring the build.
@@ -603,4 +603,5 @@ New productions are plan v3: the v2 graph plus the visual stage (production/visu
 pick and the design pick (the build depends on the design pick, which saves the chosen frame in the project). After the
 build: each signature moment as its own work order, the shot list captured (TestCraft `shots`), an automatic visual review
 whose gaps become work orders (at most two rounds) before QA, and at the end the look page. All of it is advisory to the
-verdict: no criterion, gate or score changes. Records keep the plan version they were made with. docs/visual-direction.md.
+verdict: no criterion, gate or score changes. A new game also gets the play pass between the wired build and the pictures: its own bots play it, then the
+agent tunes it (docs/direction.md). Records keep the plan version they were made with. docs/visual-direction.md.

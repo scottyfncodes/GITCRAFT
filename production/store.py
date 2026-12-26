@@ -117,5 +117,6 @@ def list_all(root=None):
         except (OSError, ValueError): continue
         counts = {}
         for t in pr.get("tasks", {}).values(): counts[t["state"]] = counts.get(t["state"], 0) + 1
-        out.append({"id": pr["id"], "title": pr["spec"].get("title"), "status": pr.get("status"), "updated": pr.get("updated"), "tasks": counts})
+        out.append({"id": pr["id"], "title": pr["spec"].get("title"), "status": pr.get("status"), "updated": pr.get("updated"), "tasks": counts,
+                    "project": (pr["spec"].get("project") or {}).get("path")})
     return out

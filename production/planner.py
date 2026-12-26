@@ -158,7 +158,15 @@ def build(spec, disc, version=1):
 
     # ---------------------------------------------------------------- production (independent tasks run in parallel)
     prod = []
-    for p in a.get("sfx", []):
+    # a new game's sounds and music come from its direction (play.sounds: one per event of its feedback table; play.music), not from genre defaults
+    designed = bool(version >= 3 and direct and _direction.new_game(spec))
+    if designed and a.get("sfx"):
+        prod.append("audio.sfx")
+        add(T("audio.sfx", "Sound effects: the direction's own set, one per event", "production", "studio", department="audiocraft", action="sfx",
+              params={"sounds": {"$from": direct, "role": "direction", "json": "play.sounds"}, "name": "sfx", "formats": ["wav", "ogg"]},
+              deps=[direct], ship={"dest": adir("audio"), "roles": ["sfx"], "formats": ["ogg"]}, criterion="asset_sfx"))
+        decisions.append("sound effects: designed with the game (direction play.sounds), instead of the presets " + ", ".join(a["sfx"]))
+    for p in [] if designed else a.get("sfx", []):
         if p in stems: decisions.append(f"reuse: the project already has a '{p}' sound; no new one generated"); continue
         tid = f"audio.sfx.{p}"; prod.append(tid)
         add(T(tid, f"Sound effect: {p}", "production", "studio", department="audiocraft", action="sfx", params={"preset": p, "name": p, "formats": ["wav", "ogg"]},
@@ -166,7 +174,9 @@ def build(spec, disc, version=1):
     if a.get("music"):
         prod.append("audio.music")
         add(T("audio.music", f"Adaptive music ({a['music']['mood']})", "production", "studio", department="audiocraft", action="music",
-              params={"mood": a["music"]["mood"], "bars": a["music"].get("bars", 16), "name": "music"}, deps=["foundation.scaffold"],
+              params={"mood": {"$from": direct, "role": "direction", "json": "play.music.mood", "default": a["music"]["mood"]} if designed else a["music"]["mood"],
+                      **({k: {"$from": direct, "role": "direction", "json": f"play.music.{k}", "default": v} for k, v in (("key", "D"), ("tempo", None))} if designed else {}),
+                      "bars": a["music"].get("bars", 16), "name": "music"}, deps=[direct if designed else "foundation.scaffold"],
               ship={"dest": adir("audio"), "roles": ["music"], "formats": ["ogg"]}, criterion="asset_music"))
     for k in a.get("ambience", []):
         tid = f"audio.ambience.{k}"; prod.append(tid)
@@ -467,16 +477,42 @@ def _visual_v3(spec, tasks, decisions):
             ids["icon.master"]["work_order"]["brief"] = "Refine the approved icon (selection.json in the hand-off: chosen with the design) into the final master icon."
             pre[-1]["params"]["icons"] = True
             decisions.append("app icon: its options are drawn from each design and chosen on the design pick page (still the person's choice; still two picks in total)")
+    if vs["designs"] and (spec.get("title_assumed") or spec.get("title_was")):   # nobody named it: the designs do, and the pick settles it with the look
+        dw = next(t for t in pre if t["id"] == "design.designs")["work_order"]
+        dw["instructions"].insert(1, "It has no name yet: its title is a placeholder. Name it: one or two words, easy to say and spell, from this product's own world and not an existing "
+                                     "game's or app's name that you know of. The same name leads all three designs; write it as \"product_name\" in designs.json.")
+        dw["expected"][0]["keys"] = dw["expected"][0]["keys"] + ["product_name"]
     direct["visual"] = "direction"
     wo = direct["work_order"]
     wo["instructions"] = [x for x in wo["instructions"] if not x.startswith("Use the ui-design skill's Explore")] + visual.direction_lines(spec, vs)
     wo["expected"] = [dict(e, validate="direction_visual") if e.get("validate") == "direction" else e for e in wo["expected"]] + visual.direction_expected(vs)
     i = tasks.index(direct); tasks[i:i] = pre
     ready = next((d for d in (ids.get("qa.smoke") or {}).get("depends_on", []) if d != "integrate.final"), "build")
+    b = ids.get("build")
+    play = []
+    if b and _direction.new_game(spec):   # the play pass: played and tuned before its moments, its pictures and its checks
+        a = spec["assets"]
+        wo["instructions"] += _direction.game_lines(spec)
+        kinds = "".join(k for k in ("sfx", "music") if a.get(k))
+        wo["expected"] = [dict(e, validate="direction_game" + (f"_{kinds}" if kinds else "")) if e.get("validate") == "direction_visual" else e for e in wo["expected"]]
+        b["work_order"]["instructions"][1:1] = _direction.structure_lines(_starter(spec, spec.get("project") or {}))
+        b["work_order"]["expected"] = b["work_order"]["expected"] + [{"path": "$project/tests/playthrough.mjs", "format": "text", "validate": "playthrough"}]
+        runs = lambda k: {"$from": "design.direction", "role": "direction", "json": f"play.runs.{k}", "default": [1, 900]}
+        lives = {"project": "$project", "command": ["node", "tests/playthrough.mjs"], "strategies": _direction.PLAYERS, "seeds": list(range(1, 13)), "seconds": 900, "parallel": 4,
+                 "timeout": 120, "determinism": True, "thresholds": {"life_s": {k: runs(k) for k in ("new", "practised")}, "min_skill_ratio": 1.3}}
+        play = [T("play.runs", "The game's own bots play it: how long runs last, what ends them, whether practice pays", "review", "studio", department="testcraft",
+                  action="playthroughs", params=dict(lives, name="runs"), deps=[ready, "design.direction"], advisory=True),
+                T("play.tune", "The play pass: play it, measure it, make it better to play", "integration", "agent", deps=["play.runs"], work_order=_direction.tune_work_order(spec))]
+        qr = T("qa.runs", "Balance: the tuned game's runs against the direction (simulated; never a claim of fun)", "qa", "studio", department="testcraft", action="playthroughs",
+               params=dict(lives, name="runs_after"), deps=["play.tune", "design.direction"], advisory=True)
+        at = next((tasks.index(t) for t in tasks if t["stage"] == "release"), len(tasks)); tasks.insert(at, qr)
+        for t in tasks:
+            if t["id"] in ("release.regression", "release.report"): t["depends_on"] = t["depends_on"] + ["qa.runs"]
+        ready = "play.tune"
+        decisions.append("the play pass: the game's own bots play the wired build, then the agent plays, tunes and improves it before its look is reviewed (advisory numbers, never a claim of fun)")
     moments = T("design.moments", "Signature moments: each its own work order and its own shot", "design", "builtin", action="visual_moments",
                 params={"after": [ready], "feeds": ["capture.shots"]}, deps=["design.direction"])
     tasks.insert(tasks.index(direct) + 1, moments)
-    b = ids.get("build")
     if b: b["depends_on"] = b["depends_on"] + [t["id"] for t in pre + [moments] if t["id"] not in b["depends_on"]]
     cap = {"target": "$target", "shots": f"$project/{art}/shots.json", "viewports": ["phone", "desktop"]}
     pack_deps = ["design.direction"] + (["design.style_pick"] if vs["designs"] else [])
@@ -490,7 +526,7 @@ def _visual_v3(spec, tasks, decisions):
               params={"round": 0, "art_dir": art, "capture": cap, "pack_deps": pack_deps}, deps=["review.creative"], advisory=True)]
     first_qa = next((t for t in tasks if t["stage"] == "qa"), None)
     at = tasks.index(first_qa) if first_qa else len(tasks)
-    tasks[at:at] = post
+    tasks[at:at] = play + post
     for t in tasks:   # QA measures the product after the visual rounds (the review never gates it: advisory steps settle either way)
         if t["stage"] in ("qa", "release") and t["id"] != "release.deploy" and "review.gaps" not in t["depends_on"]:
             t["depends_on"] = t["depends_on"] + ["review.gaps"]
@@ -677,7 +713,7 @@ def _starter(spec, proj):
     """A starter for a new, empty web project (production/kit/starters), or None."""
     if (spec.get("mode") or {}).get("existing") or proj.get("exists") and proj.get("files") or spec["deliverable"] not in ("game", "app", "site"): return None
     eng = (spec["platform"].get("engine") or "").lower()
-    if spec["deliverable"] == "game": return "canvas-game" if eng in ("", "canvas", "vanilla") and spec["dimension"] == "2d" else None
+    if spec["deliverable"] == "game": return "canvas-game" if eng in ("", "canvas", "vanilla", "three") else None   # three.js replaces view.js only
     return "vite-react" if eng == "react" else ("static-app" if eng in ("", "vanilla", "canvas") else None)
 
 

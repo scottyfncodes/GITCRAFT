@@ -32,6 +32,11 @@ DIRECTION_PLAY = {"pillars": ["keep the light alive", "read the water ahead", "o
                             {"at_seconds": 45, "introduces": "gusts that push sideways"}],
                   "fail": "the flame dims for a full second before it goes out, and the gap that did it is always visible two tiles ahead; retry is one tap",
                   "mastery": "chains hops across gaps without landing between coins, keeping the streak pitch climbing",
+                  "runs": {"new": [2, 120], "practised": [2, 600]},
+                  "sounds": [{"name": "jump", "event": "the lantern hops", "preset": "jump", "wave": "sine", "pitch": 0.8}, {"name": "coin", "event": "an ember lands in the lantern", "preset": "coin", "wave": "triangle"},
+                             {"name": "powerup", "event": "the light is reached", "preset": "powerup", "reverb": 0.4}, {"name": "hit", "event": "water on the flame", "preset": "hit", "bright": 0.6},
+                             {"name": "click", "event": "a button or a checkpoint", "preset": "click"}],
+                  "music": {"mood": "mysterious", "key": "D", "why": "a night market heard across water, never urgent"},
                   "playtest": ["Did you start a second run without being asked?", "Could you say why you failed each time?", "Did the hop feel like it obeyed you?"]}
 DIRECTION_APP = {"primary_task": "see when the next high tide is at my beach", "taps_to_value": 0,
                  "screens": [{"name": "Today", "job": "the next high and low tide, large enough to read at arm's length"}, {"name": "Week", "job": "seven days of tides to plan around"}],
@@ -301,7 +306,45 @@ button{{min-width:48px;min-height:48px;padding:0 14px;border-radius:12px;border:
                "scripts": {}}, open(os.path.join(proj, "package.json"), "w"), indent=1)
     open(os.path.join(proj, "README.md"), "w").write("# Lantern Drift\n\nAn original mobile-first platformer: reach the light, collect embers, three levels, saved progress.\n\n"
                                                      "Controls: arrows/A-D + Space, or the on-screen pad. P pauses, M mutes.\n")
-    return ["index.html", "js/game.js", "package.json", "README.md", "manifest.webmanifest"]
+    os.makedirs(os.path.join(proj, "tests"), exist_ok=True)
+    open(os.path.join(proj, "tests", "playthrough.mjs"), "w").write(PLAYTHROUGH_JS)
+    return ["index.html", "js/game.js", "tests/playthrough.mjs", "package.json", "README.md", "manifest.webmanifest"]
+
+
+PLAYTHROUGH_JS = r"""// Plays the shipped js/game.js itself: a page stub, the real step(), and a bot on the keyboard. One trace (v1) per run.
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+const root = new URL('..', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
+const { PT_STRATEGY: who = 'practised', PT_SEED = '1', PT_SECONDS = '600', PT_OUT } = process.env, limit = Number(PT_SECONDS);
+let r = Number(PT_SEED) * 2654435761 >>> 0; const rnd = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
+const on = {}, node = () => new Proxy(function () {}, { get: (t, k) => k in t ? t[k] : k === Symbol.toPrimitive ? () => 0 : node(), set: (t, k, v) => (t[k] = v, true), apply: () => node() });
+const sandbox = { addEventListener: (k, f) => (on[k] = on[k] || []).push(f), document: node(), localStorage: { getItem: () => null, setItem() {} }, Image: function () {}, console, rnd,
+  Audio: function () { return { cloneNode: () => ({ play: async () => {} }), play: async () => {} }; }, fetch: async (f) => ({ json: async () => JSON.parse(read(f)) }), requestAnimationFrame() {}, performance: { now: () => 0 }, innerWidth: 390, innerHeight: 664, devicePixelRatio: 1 };
+sandbox.window = sandbox; sandbox.ASSETS = JSON.parse(read('index.html').match(/window\.ASSETS = (.*?);<\/script>/s)[1]);
+vm.createContext(sandbox); vm.runInContext('Math.random = rnd', sandbox); vm.runInContext(read('js/game.js'), sandbox); await new Promise((ok) => setTimeout(ok, 30));
+const ev = (code) => vm.runInContext(code, sandbox), key = (k, down) => { for (const f of on[down ? 'keydown' : 'keyup']) f({ key: k }); };
+const out = [{ type: 'run', game: 'Lantern Drift', strategy: who, seed: Number(PT_SEED), limit_s: limit }, { type: 'stage', t: 0, stage: 'level 1', index: 0 }];
+key(' ', true); key(' ', false);
+let t = 0, hp = 3, lvl = 0, tick = 0, held = 0; const dt = 1 / 60, late = who === 'new' ? 0.35 : 0.04, S = ev('S');
+while (t < limit) {
+  t += dt;
+  if (who !== 'idle') {
+    key('ArrowRight', true);
+    const jump = ev('pl.on && [1, 2].some(d => { const x = Math.floor(pl.x + .45) + d, y = Math.floor(pl.y); return tid(cell(x, y - 1)) === 12 || solid(cell(x, y - 1)) || !solid(cell(x, y)); })');
+    if (held > 0 && (held -= dt) <= 0) key(' ', false);
+    if (jump && held <= 0 && rnd() > late) { key(' ', true); held = 0.3; }
+  }
+  ev('step(1 / 60)');
+  const p = ev('({ hp: pl.hp, x: pl.x })'), at = Number(t.toFixed(3));
+  if (p.hp < hp) { hp = p.hp; out.push({ type: 'event', t: at, kind: 'hit' }); }
+  if (t >= tick) { tick += 1; out.push({ type: 'sample', t: at, resources: { coins: S.coins }, alive: S.state !== 'over' }); }
+  if (S.state === 'over') { out.push({ type: 'end', t: at, outcome: 'died', cause: 'the lantern went out', score: S.coins }); break; }
+  if (S.state === 'won') { if (lvl >= 2) { out.push({ type: 'end', t: at, outcome: 'completed', score: S.coins }); break; }
+    key(' ', true); key(' ', false); ev('if (S.state === "won") load(S.level)'); S.level = ++lvl; ev('load(S.level)'); hp = 3; out.push({ type: 'stage', t: at, stage: `level ${lvl + 1}`, index: lvl }); }
+}
+if (out.at(-1).type !== 'end') out.push({ type: 'end', t: Number(t.toFixed(3)), outcome: 'timeout', score: S.coins });
+if (PT_OUT) writeFileSync(PT_OUT, out.map((l) => JSON.stringify(l)).join('\n') + '\n'); else console.log(who, PT_SEED, JSON.stringify(out.at(-1)));
+"""
 
 
 FEEL = [   # what PLAYCRAFT's plan asked for, as changes to js/game.js
@@ -421,6 +464,19 @@ def visual_direction(order, project):
     p = os.path.join(order["out_dir"], "direction.json"); json.dump(D, open(p, "w"), indent=1)
     os.makedirs(os.path.join(project, "art-direction"), exist_ok=True)
     json.dump(LANTERN_SHOTS, open(os.path.join(project, "art-direction", "shots.json"), "w"), indent=1)
+    return [p]
+
+
+def play_pass(order, tuned=True):
+    """play.tune: the runs the bots already played, read back, with one honest answer per check."""
+    sys.path.insert(0, REPO)
+    from production import direction as _d
+    rep = next((o["path"] for u in order["handoff"]["upstream"] if u["task"] == "play.runs" for o in u["outputs"] if o["path"].endswith(".json")), None)
+    R = (json.load(open(rep)) if rep else {}).get("strategies") or {}
+    med = {k: float(((R.get(k) or {}).get("life_s") or {}).get("median") or 0) for k in ("new", "practised")}
+    P = {"checks": [{"id": k, "verdict": "no" if k == "risk" else "yes", "evidence": f"read from the runs (new {med['new']} s, practised {med['practised']} s) and the shots"} for k in _d.PLAY_CHECKS],
+         "changes": [], "runs": {"before": med, "after": med}, "left": ["no tempting risk yet: every ember is on the safe line"]}
+    p = os.path.join(order["out_dir"], "play.json"); json.dump(P, open(p, "w"), indent=1)
     return [p]
 
 

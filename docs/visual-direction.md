@@ -40,6 +40,13 @@ Live: the atlas is `/atlas/` on the GITCRAFT site; KITE LINE's style pick, desig
    for skips both: its current best screen is the target.
 4. When it ships: the live link plus the **look page**, the chosen frame beside the shipped screens.
 
+**When the request hands the choices over** ("you decide", "surprise me", "pick the design for me"), nobody is asked: the recommendation is taken ("surprise me" takes
+the wildcard style), and the record says which words allowed it. The pages are made all the same, so the person can look and ask for another. A verb that is part of
+the game ("you choose a card") does not count, and the blueprint is still approved by a person.
+
+**A product nobody named** gets its name here: the designs carry one (`product_name`), the person can say another with the pick ("call it Dusk"), and the plan, the work orders and the
+scaffold follow. Until then its folder is named after the request's own words, and never shared with another unnamed product.
+
 Two picks, no more. Declining a pick (with a note) asks for new options with that note; it never adds a question. The app
 icon is chosen on the design pick page (App Icon Studio's master, derivatives and `qa.icons` follow from it unchanged; v2
 records and productions without a design pick keep `icon.concepts → icon.select`).
@@ -64,7 +71,7 @@ through MeshCraft's sandboxed launcher (`looks/low-poly-3d.sh`) and draws the HU
 ```
 design.styles (agent) → design.style_pick (person) → design.designs (agent) → design.design_pick (person)
   → design.direction (agent, written from the chosen design) → design.moments (expands) → build …
-build.wire → build.moment.<id> (agent, one per moment) → capture.shots → review.pack → review.creative (agent) → review.gaps
+build.wire → play.runs → play.tune (new games only: docs/direction.md, "The play pass") → build.moment.<id> (agent, one per moment) → capture.shots → review.pack → review.creative (agent) → review.gaps
   → [fix.visual.rN → capture.shots.rN → review.pack.rN → review.creative.rN → review.gaps.rN] × at most 2 → QA → release
 release.report → release.shots → release.look (the look page)
 ```

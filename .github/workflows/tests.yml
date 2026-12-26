@@ -16,10 +16,11 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+# Three jobs side by side: the slowest suites do not hold up the others (about 28 minutes in one line before).
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 45
     env:
       PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers   # under /opt: the sandbox lets tools execute from there
       GITCRAFT_GLOBAL_INSTRUCTIONS: "0"            # CI has no ~/.claude to manage
@@ -56,12 +57,6 @@ jobs:
       - name: Asset licences (first-party artwork vs restricted third-party assets)
         run: python3 tests/test_asset_ownership.py
 
-      - name: ForgeCraft (3D Department)
-        run: python3 tests/test_forgecraft.py
-
-      - name: MeshCraft engine check packages + queued installs
-        run: python3 tests/test_engine_check_deps.py
-
       - name: Production Director (unit + a real production through the sandboxed server)
         run: python3 tests/test_production.py
 
@@ -70,9 +65,6 @@ jobs:
 
       - name: Evaluator corrections (a measured failure runs again only when its evaluator changed)
         run: python3 tests/test_evaluator_correction.py
-
-      - name: Lifecycle, App Icon Studio, HaveAnApp attribution, engineering standards
-        run: python3 tests/test_lifecycle.py
 
       - name: Run GITCRAFT (universal entry, maturity-aware workflows, preservation)
         run: python3 tests/test_entry.py
@@ -100,30 +92,19 @@ jobs:
 
       - name: Report trust (runs with no env var, stale/environment-limited evidence, deduplication, finding contract, scoring, quick smoke, 3D servers)
         run: python3 tests/test_report_trust.py
-      - name: Evaluator dependency health (the Studio runtime answers, the browser launches and renders; fails when an evaluator cannot run)
-        run: python3 -m production evaluators
 
       - name: Scoring integrity (VALID / PARTIAL / INVALID - an evaluator failure is never a score or a finding about the project)
         run: python3 tests/test_scoring_integrity.py
-
-      - name: Report certification (the REAL evaluators through the sandboxed launcher - healthy, defect, broken evaluator, unavailable, partial, repeat, recovery)
-        run: python3 tests/certify_report.py --out "$RUNNER_TEMP/certification"
-
-      - name: Certification evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: report-certification
-          path: ${{ runner.temp }}/certification
-          if-no-files-found: ignore
 
       - name: API Discovery (catalogue parsing, search, unknowns, upstream failure, guide security, the page in a browser)
         run: python3 tests/test_api_discovery.py
 
       - name: Orchestration (plan v2 graph, transactional integration, ownership, consolidated approval, v1 compatibility)
         run: python3 tests/test_orchestration.py
+
       - name: Layered QA (department, integration and product QA; routing, retries, optional, unavailable, verdicts)
         run: python3 tests/test_layered_qa.py
+
       - name: Creative Review (advisory, never scored; technical output identical with and without it)
         run: python3 tests/test_creative.py
 
@@ -154,8 +135,80 @@ jobs:
       - name: PLAYCRAFT is told only what the person stated (assumed genre / platform are detected)
         run: python3 tests/test_playcraft_hints.py
 
+      - name: Logs on failure
+        if: failure()
+        run: |
+          tail -n 80 ~/.gitcraft/logs/*.log || true
+
+  acceptance:   # whole productions, start to finish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers   # under /opt: the sandbox lets tools execute from there
+      GITCRAFT_GLOBAL_INSTRUCTIONS: "0"            # CI has no ~/.claude to manage
+      GITCRAFT_GLOBAL_HOOK: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/gitcraft-ci-setup
+
+      - name: Install GITCRAFT (2D tools, Studio core, MeshCraft + ForgeCraft)
+        env:
+          GITCRAFT_STUDIO_VOICE: "0"               # the voice model is exercised by tests/test_studio.py locally
+          GITCRAFT_MESHCRAFT: "1"                  # 3D is on demand by default; these suites need Blender
+        run: scripts/install.sh
+
       - name: Production Director master-prompt acceptance (every department for real)
         run: python3 tests/acceptance_production.py
+
+      - name: Visual direction and the play pass (the picks, the direction, bots play the build, shots, reviews, delegation, naming)
+        run: python3 tests/test_visual.py
+
+      - name: Lifecycle, App Icon Studio, HaveAnApp attribution, engineering standards
+        run: python3 tests/test_lifecycle.py
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          tail -n 80 ~/.gitcraft/logs/*.log || true
+
+  certification:   # the real evaluators behind a report, and the 3D Department
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers   # under /opt: the sandbox lets tools execute from there
+      GITCRAFT_GLOBAL_INSTRUCTIONS: "0"            # CI has no ~/.claude to manage
+      GITCRAFT_GLOBAL_HOOK: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/gitcraft-ci-setup
+
+      - name: Install GITCRAFT (2D tools, Studio core, MeshCraft + ForgeCraft)
+        env:
+          GITCRAFT_STUDIO_VOICE: "0"               # the voice model is exercised by tests/test_studio.py locally
+          GITCRAFT_MESHCRAFT: "1"                  # 3D is on demand by default; these suites need Blender
+        run: scripts/install.sh
+
+      - name: Evaluator dependency health (the Studio runtime answers, the browser launches and renders; fails when an evaluator cannot run)
+        run: python3 -m production evaluators
+
+      - name: Report certification (the REAL evaluators through the sandboxed launcher - healthy, defect, broken evaluator, unavailable, partial, repeat, recovery)
+        run: python3 tests/certify_report.py --out "$RUNNER_TEMP/certification"
+
+      - name: Certification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-certification
+          path: ${{ runner.temp }}/certification
+          if-no-files-found: ignore
+
+      - name: ForgeCraft (3D Department)
+        run: python3 tests/test_forgecraft.py
+
+      - name: MeshCraft engine check packages + queued installs
+        run: python3 tests/test_engine_check_deps.py
 
       - name: Logs on failure
         if: failure()

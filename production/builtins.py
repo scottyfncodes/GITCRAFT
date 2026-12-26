@@ -8,7 +8,7 @@
   licences   AssetCraft scan of the shipped folder, then its licence report (unknown / NC / ND licences fail)
 """
 import hashlib, html, json, os, re, shutil, sys
-from . import executors
+from . import executors, intake
 
 PREVIEW_ROLES = {"preview", "source", "manifest", "engine_screenshot", "blockout", "blockout_render", "ldtk_project", "render", "contact_sheet", "waveform"}
 
@@ -47,10 +47,23 @@ def _copy_starter(name, proj, title):
             if os.path.exists(dp): continue
             os.makedirs(os.path.dirname(dp), exist_ok=True)
             with open(sp, encoding="utf-8") as fh: t = fh.read()
-            t = t.replace("{{TITLE}}", title).replace("{{SHORT}}", title[:12]).replace("{{SLUG}}", slug)
+            t = t.replace("{{TITLE}}", title).replace("{{SHORT}}", intake.short_name(title)).replace("{{SLUG}}", slug)
             with open(dp, "w", encoding="utf-8") as fh: fh.write(t)
             made.append(rel)
     return made
+
+
+def rename_starter(proj, was, name):
+    """The product got its name with the design pick, before anything was built on the starter: the files the starter copied carry it."""
+    slug = lambda t: re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-") or "app"
+    known = {os.path.relpath(os.path.join(d, f), os.path.join(STARTERS, s)) for s in os.listdir(STARTERS) for d, _, files in os.walk(os.path.join(STARTERS, s)) for f in files}
+    for rel in sorted(known):
+        p = os.path.join(proj, rel)
+        if not os.path.isfile(p): continue
+        with open(p, encoding="utf-8") as fh: t = fh.read()
+        n = t.replace(was, name).replace(f'"{intake.short_name(was)}"', f'"{intake.short_name(name)}"').replace(f"'{slug(was)}'", f"'{slug(name)}'")
+        if n != t:
+            with open(p, "w", encoding="utf-8") as fh: fh.write(n)
 
 
 def scaffold(ctx):
@@ -218,7 +231,7 @@ def check_icons(ctx):
         # plan v3 with a design pick: the person chooses the icon on the design pick page, with the look (there is no icon.select then)
         where = "icon.select" if "icon.select" in tasks or "design.design_pick" not in tasks else "design.design_pick"
         sel = tasks.get(where) or {}
-        r["checks"].append({"name": f"the icon was chosen by a person ({where} approved)", "ok": sel.get("state") == "passed" and bool(sel.get("approved")),
+        r["checks"].append({"name": f"the icon was chosen by a person ({where} approved, or handed over in the request)", "ok": sel.get("state") == "passed" and bool(sel.get("approved") or sel.get("delegated")),
                             "detail": sel.get("state")})
         made = {os.path.basename(o["path"]): o.get("sha256") for up in ctx["upstream"] if up["id"].startswith("icon.derivatives") for o in up.get("outputs", [])}
         if served:   # served files are compared by content: a framework serves the approved bytes under its own route names
@@ -566,6 +579,15 @@ def _up_file(ctx, name=None, role=None):
     return None
 
 
+def _pick(ctx):
+    """How this pick was made → (picked, choice, who). A person picks on the page, unless their request already handed the choices
+    over in so many words ("you decide", "surprise me"): then the recommendation (or the wildcard) is taken and recorded as theirs."""
+    said = ctx["spec"].get("delegated")
+    if ctx.get("approved"): return True, ctx.get("choice"), "a person (production_approve)"
+    if said: return True, None, f"the request, which hands the choices over: '{said}'"
+    return False, None, None
+
+
 def style_pick(ctx):
     """The style pick. A style the request already names is recorded without a question; otherwise the person sees the
     shortlist (each look rendered as this product's scene) and picks one, two to compare, or 'surprise me'. Never chosen silently."""
@@ -583,24 +605,27 @@ def style_pick(ctx):
     styles = json.load(open(sf)); base = os.path.dirname(sf)
     page_dir = os.path.join(out, "style-pick")
     ids = [s["look"] for s in styles.get("styles") or []]
-    if not ctx.get("approved"):
+    picked, choice, who = _pick(ctx)
+    given = not ctx.get("approved") and ctx["spec"].get("delegated")
+    if given and "surprise" in given.lower(): choice = "surprise"
+    if not picked:
         page = visual.style_page(styles, base, page_dir, title)
         return {"status": "needs_approval", "approval": "style", "styles": styles, "options": ids + ["surprise"], "sheet": page,
                 "recommended": styles.get("recommended"),
                 "reason": f"pick a style: open {page} and approve with a choice (one look, two looks to compare as 'a,b', or 'surprise'; "
                           f"recommended: {styles.get('recommended')}), or decline with a note to get a new shortlist",
                 "outputs": [{"path": page, "role": "style_page", "format": "html"}], "checks": []}
-    try: chosen, how = visual.parse_choice(ctx.get("choice"), styles)
+    try: chosen, how = visual.parse_choice(choice, styles)
     except ValueError as e: return {"status": "failed", "failure": "request", "error": str(e), "outputs": []}
     page = visual.style_page(styles, base, page_dir, title, chosen=chosen, how=how)
     imgs = {s["look"]: (s["image"] if os.path.isabs(s["image"]) else os.path.join(base, s["image"])) for s in styles["styles"]}
     sel = {"styles": chosen, "how": how, "note": ctx.get("approval_note"), "recommended": styles.get("recommended"), "wildcard": styles.get("wildcard"),
            "images": {c: imgs[c] for c in chosen}, "scene": os.path.join(base, styles.get("scene") or "scene.json"), "references": styles.get("references") or [],
-           "approved_by": "a person (production_approve)"}
+           "approved_by": who, **({"delegated": given} if given else {})}
     json.dump(sel, open(sp, "w"), indent=1)
     return {"status": "ok", "selection": sel, "outputs": [{"path": sp, "role": "style_selection", "format": "json"}, {"path": page, "role": "style_page", "format": "html"}]
             + [{"path": imgs[c], "role": "style_sample", "format": "png"} for c in chosen],
-            "checks": [{"name": f"a person picked the style: {', '.join(chosen)} ({how})", "ok": True}]}
+            "checks": [{"name": f"{'picked for the person, who asked for that' if given else 'a person picked the style'}: {', '.join(chosen)} ({how})", "ok": True}]}
 
 
 def design_pick(ctx):
@@ -620,37 +645,44 @@ def design_pick(ctx):
     if ctx["params"].get("icons") and not all(d.get("icons") for d in designs.get("designs") or []):
         return {"status": "failed", "failure": "request", "error": "this production needs an app icon: every design must bring its icon options (designs[].icons)", "outputs": []}
     page_dir = os.path.join(out, "design-pick")
-    if not ctx.get("approved"):
+    picked, choice, who = _pick(ctx)
+    given = not ctx.get("approved") and ctx["spec"].get("delegated")
+    was = title if ctx["spec"].get("title_assumed") else None   # nobody named it: the designs carry its name, settled with the look
+    named = visual.product_name(designs, ctx.get("approval_note")) if was else None
+    title = named or title
+    if not picked:
         page = visual.design_page(designs, base, page_dir, title)
         return {"status": "needs_approval", "approval": "design", "options": ids, "sheet": page, "recommended": designs.get("recommended"),
                 "reason": f"pick a design" + (" and its app icon" if any(":" in i for i in ids) else "") + f": open {page} and approve with a choice ({', '.join(ids)}; recommended: "
                           f"{designs.get('recommended')}) and a note on what you liked in the others; this is the approval the build starts from. Decline with a note to get three new designs",
                 "outputs": [{"path": page, "role": "design_page", "format": "html"}], "checks": []}
-    try: d, icon = visual.split_design_choice(ctx.get("choice"), designs)
+    try: d, icon = visual.split_design_choice(choice, designs)
     except ValueError as e: return {"status": "failed", "failure": "request", "error": str(e), "outputs": []}
     choice = d["id"]
     style = d.get("style") or designs.get("style")
     L = visual.look(style) or {}
     art_rel = ctx["params"].get("art_dir") or visual.art_dir(proj)
     paths, replaced = visual.save_target(proj, art_rel, d, base, {"style": style, "look_name": L.get("name"), "style_how": ssel.get("how"),
-                                                                 "liked_in_others": ctx.get("approval_note"), "approved_by": "a person (production_approve)",
+                                                                 "liked_in_others": ctx.get("approval_note"), "approved_by": who,
                                                                  **({"icon": icon["id"], "icon_idea": icon.get("idea"), "icon_file": icon["file"]} if icon else {})})
     page = visual.design_page(designs, base, page_dir, title, chosen=choice, note=ctx.get("approval_note"), icon=(icon or {}).get("id"))
     sel = {"design": choice, "style": style, "look_name": L.get("name"), "style_how": ssel.get("how"), "modifier": (ssel.get("named") or {}).get("modifier"),
            "liked_in_others": ctx.get("approval_note"), "recommended": designs.get("recommended"), "design_record": d,
-           "target": {k: os.path.relpath(v, proj) for k, v in paths.items()}, "replaced": replaced, "approved_by": "a person (production_approve)"}
+           "target": {k: os.path.relpath(v, proj) for k, v in paths.items()}, "replaced": replaced, "approved_by": who,
+           **({"delegated": given} if given else {}), **({"product_name": named} if named else {})}
     extra = []
     if icon:   # the App Icon Studio's selection, made here with the look: the same record icon.select writes (icon.master reads it)
         ifile = icon["file"] if os.path.isabs(icon["file"]) else os.path.join(base, icon["file"])
         sel["icon"] = {"choice": icon["id"], "file": ifile, "idea": icon.get("idea")}
-        isel = {"choice": icon["id"], "file": ifile, "idea": icon.get("idea"), "recommended": None, "approved_by": "a person (production_approve, with the design pick)",
+        isel = {"choice": icon["id"], "file": ifile, "idea": icon.get("idea"), "recommended": None, "approved_by": f"{who}, with the design pick",
                 "note": ctx.get("approval_note"), "design": choice}
         ip = os.path.join(out, "selection.json"); json.dump(isel, open(ip, "w"), indent=1)
         extra = [{"path": ip, "role": "selection", "format": "json"}, {"path": ifile, "role": "icon_concept", "format": "png"}]
+    if named: rename_starter(proj, was, named)
     sp = os.path.join(out, "design_selection.json"); json.dump(sel, open(sp, "w"), indent=1)
     return {"status": "ok", "selection": sel, "outputs": [{"path": sp, "role": "design_selection", "format": "json"}, {"path": page, "role": "design_page", "format": "html"}]
             + [{"path": v, "role": f"target_{k}", "format": "json" if k == "json" else "png"} for k, v in paths.items()] + extra,
-            "checks": [{"name": f"a person picked design {choice} ({L.get('name') or style})" + (f" and its icon {icon['id']}" if icon else ""), "ok": True},
+            "checks": [{"name": f"{'picked for the person, who asked for that: design' if given else 'a person picked design'} {choice} ({L.get('name') or style})" + (f" and its icon {icon['id']}" if icon else ""), "ok": True},
                        {"name": f"the chosen frame is saved in the project ({art_rel}/target/)", "ok": all(os.path.isfile(v) for v in paths.values()),
                         "detail": ("earlier target kept in " + ", ".join(replaced[:3])) if replaced else None}]}
 

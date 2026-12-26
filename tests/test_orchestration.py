@@ -261,7 +261,7 @@ for tid in ("foundation.scaffold", "design.styles", "design.style_pick", "design
 engine._set(P, P["tasks"]["design.design_pick"], NEEDS_APPROVAL, reason="a person picks the design and its icon")
 ready = [t["id"] for t in engine._ready_tasks(P)]
 check("scheduling (v3): while the design pick waits for a person the build and the icon master wait too, unrelated assets run, and nothing is blocked",
-      "build" not in ready and "icon.master" not in ready and any(t.startswith("audio.") for t in ready) and not any(t["state"] == BLOCKED for t in P["tasks"].values())
+      "build" not in ready and "icon.master" not in ready and any(t.startswith("levels.") for t in ready) and not any(t["state"] == BLOCKED for t in P["tasks"].values())
       and "icon.select" not in P["tasks"], ready)
 for tid in ("design.design_pick", "design.direction", "design.moments", "foundation.identity"): engine._set(P, P["tasks"][tid], PASSED)
 ready = [t["id"] for t in engine._ready_tasks(P)]
@@ -405,20 +405,20 @@ check("routing: an OPTIONAL criterion is not escalated after its rounds — reco
 pr = engine.plan(POL, os.path.join(ws, "route3")); V = store.load(pr.get("id") or pr.get("production"))
 for tid in V["order"]:
     if V["tasks"][tid]["stage"] in ("foundation", "production"): engine._set(V, V["tasks"][tid], PASSED)
-iv = V["tasks"]["integrate.audio.sfx.jump"]
-iv["result"] = {"integrated": [{"dest": "/p/assets/audio/jump.ogg", "dest_rel": "assets/audio/jump.ogg", "sha256": "a", "role": "sfx", "format": "ogg", "task": "audio.sfx.jump", "replaced": False}]}
+iv = V["tasks"]["integrate.audio.sfx"]
+iv["result"] = {"integrated": [{"dest": "/p/assets/audio/jump.ogg", "dest_rel": "assets/audio/jump.ogg", "sha256": "a", "role": "sfx", "format": "ogg", "task": "audio.sfx", "replaced": False}]}
 engine._set(V, iv, PASSED)
 qa_ = V["tasks"]["qa.assets"]; qa_["attempts"] = [{"n": 1, "started": "x"}]
 engine._finish(V, qa_, {"status": "failed", "checks": [{"name": "3 assets open and validate", "ok": False, "detail": [{"path": "audio/jump.ogg", "ok": False, "error": "truncated"}]}],
                          "outputs": [{"path": "/r.json", "role": "report", "format": "json"}]})
 check("routing: qa.assets finding a defective file goes to the department that made it (AudioCraft re-run → re-integration → qa.assets again); no agent fix",
-      "audio.sfx.jump.r1" in V["tasks"] and V["tasks"]["integrate.audio.sfx.jump.r1"]["depends_on"] == ["audio.sfx.jump"] and V["tasks"]["qa.assets.r1"]["depends_on"] == ["integrate.audio.sfx.jump.r1"]
-      and qa_["superseded_by"] == "qa.assets.r1" and V["tasks"]["audio.sfx.jump.r1"]["routed_to"] == "Studio · audiocraft" and not any(k.startswith("fix.qa.assets") for k in V["tasks"]),
+      "audio.sfx.r1" in V["tasks"] and V["tasks"]["integrate.audio.sfx.r1"]["depends_on"] == ["audio.sfx"] and V["tasks"]["qa.assets.r1"]["depends_on"] == ["integrate.audio.sfx.r1"]
+      and qa_["superseded_by"] == "qa.assets.r1" and V["tasks"]["audio.sfx.r1"]["routed_to"] == "Studio · audiocraft" and not any(k.startswith("fix.qa.assets") for k in V["tasks"]),
       [k for k in V["tasks"] if ".r1" in k])
 W = store.load(V["id"]); qw = W["tasks"]["qa.assets"]; qw.pop("superseded_by", None); qw["state"] = PENDING; qw["attempts"] = [{"n": 1, "started": "x"}]
 engine._finish(W, qw, {"status": "failed", "checks": [{"name": "assets open", "ok": False, "detail": [{"path": "audio/handmade.ogg", "ok": False}]}], "outputs": [{"path": "/r", "role": "report"}]})
 check("routing: a defective file no department produced is the agent's (fix work order, routed and recorded)",
-      W["tasks"]["fix.qa.assets.r1"]["routed_to"] == "agent" and "audio.sfx.jump.r1" not in W["tasks"])
+      W["tasks"]["fix.qa.assets.r1"]["routed_to"] == "agent" and "audio.sfx.r1" not in W["tasks"])
 X = store.load(V["id"]); X["plan_version"] = 1; lv = X["tasks"]["levels.2"]; lv["attempts"] = [{"n": 1, "started": "x"}]
 engine._finish(X, lv, json.loads(json.dumps(fail)))
 check("v1 records: unchanged — a department's failed gate is not re-routed (no rework task)", "levels.2.r1" not in X["tasks"] and lv["state"] == "failed")

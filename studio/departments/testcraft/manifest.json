@@ -721,7 +721,7 @@
       "description": "resource \u2192 level: time spent below it is reported per stage (e.g. {\"energy\": 0.2})"
      },
      "thresholds": {
-      "description": "the game's own balance limits, inline or as a JSON file in the project; nothing is flagged without them: max_stage_median_s (number or stage \u2192 number), min_completion_rate, max_strategy_spread, max_stuck_lives",
+      "description": "the game's own balance limits, inline or as a JSON file in the project; nothing is flagged without them: max_stage_median_s (number or stage \u2192 number), min_completion_rate, max_strategy_spread, max_stuck_lives, life_s (strategy \u2192 [min, max] median seconds), min_skill_ratio (practised vs new)",
       "oneOf": [
        {
         "type": "object"

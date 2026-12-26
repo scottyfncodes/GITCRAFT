@@ -229,8 +229,8 @@ and still pass. See docs/licensing.md, "Recording a project's own assets".
   death, lives stuck in a stage (unfinished, more than `outlier_k` × its usual time) and stalls (no progress for
   `stall_seconds` while alive). It is a diagnostic instrument: simulated autopilot evidence, never a substitute for human
   playtesting, and it says nothing about fun. The game keeps its own autopilot, strategies and balance: GITCRAFT never plays
-  the game itself and flags nothing unless the game passes its own `thresholds`, inline or as a JSON file in the project (`max_stage_median_s`, a number or
-  stage → seconds; `min_completion_rate`; `max_strategy_spread`, slowest ÷ fastest strategy's median; `max_stuck_lives`).
+  the game itself and flags nothing unless the game passes its own `thresholds`, inline or as a JSON file in the project (`life_s`, strategy → [min, max] seconds for the median life; `min_skill_ratio`, how much longer or higher-scoring a
+  `practised` life must be than a `new` one; `max_stage_median_s`, a number or stage → seconds; `min_completion_rate`; `max_strategy_spread`, slowest ÷ fastest strategy's median; `max_stuck_lives`).
   Give it a folder of traces (`traces`), or the game's driver (`project` + `command`, run without a shell for every
   `strategies` × `seeds` with `PT_STRATEGY`, `PT_SEED`, `PT_SECONDS` and `PT_OUT` set; `determinism: true` runs the
   first pair twice and requires identical traces). The driver writes one JSONL file per life, trace v1 (times in
@@ -242,11 +242,13 @@ and still pass. See docs/licensing.md, "Recording a project's own assets".
   {"type":"sample","t":10,"progress":0.4,"resources":{"food":0.7},"alive":true}
   {"type":"gain","t":10,"resource":"dna","amount":3,"source":"hunting"} batched gains are fine
   {"type":"event","t":12,"kind":"purchase","id":"armour"}
-  {"type":"end","t":900,"outcome":"died","cause":"predator"}           died | completed | timeout; last line
+  {"type":"end","t":900,"outcome":"died","cause":"predator","score":120}  died | completed | timeout; last line (score optional)
   ```
 
   `progress` is the game's own 0–1 measure of progress through the current stage; without it no stalls are reported.
-  A working example driver: `tests/fixtures/studio/playthrough_game/driver.mjs`.
+  Working example drivers: `production/kit/starters/canvas-game/tests/playthrough.mjs`, `tests/fixtures/studio/playthrough_game/driver.mjs`.
+- `audiocraft_sfx` makes one sound (`preset`) or a game's whole set (`sounds`: one entry per event). A preset is the gesture; `pitch`, `length`, `wave`, `bright` and
+  `reverb` are the material that makes it this game's.
 - TestCraft serves local folders through request interception: games that need a live backend show as
   blocked requests; WebGL runs on SwiftShader so FPS is relative.
 - LDtk output is a single level per project with IntGrid collision, an auto tile layer and entities; it is

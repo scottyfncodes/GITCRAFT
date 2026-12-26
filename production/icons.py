@@ -15,6 +15,7 @@ PhotoCraft); this module never draws an icon, it only measures, resizes and chec
 The planner turns these into tasks (icon.concepts → icon.select (a person picks) → icon.master →
 icon.derivatives → integrate → qa.icons); docs/app-standards.md describes the whole workflow."""
 import hashlib, html, json, os, re, struct, tempfile, urllib.error, urllib.parse, urllib.request, zlib
+from . import intake
 
 SIG = b"\x89PNG\r\n\x1a\n"
 # icon files a framework scaffold ships: never acceptable as an app's final icon
@@ -411,7 +412,7 @@ def derivatives(master, out_dir, background=None, name="App", theme=None, prefix
     manifest_icons = [{"src": f"{p}icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                       {"src": f"{p}icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                       {"src": f"{p}icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
-    snippet = {"head": head, "manifest": {"name": name, "short_name": name[:12], "icons": manifest_icons, "theme_color": theme_hex,
+    snippet = {"head": head, "manifest": {"name": name, "short_name": intake.short_name(name), "icons": manifest_icons, "theme_color": theme_hex,
                                           "background_color": "#%02x%02x%02x" % tuple(bg), "display": "standalone", "start_url": "."},
                "note": "icon URLs are relative to index.html (static site; works under a subpath) or root-absolute under public/ "
                        "(Vite/Next add their configured base). Put the manifest beside index.html (or in public/)."}

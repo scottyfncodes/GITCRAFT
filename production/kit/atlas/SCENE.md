@@ -14,7 +14,7 @@ look must paint every field that is present and skip the ones that are not.
 | `mid` | [[x, w, h], …] mid-ground blocks standing on `ground_y` (buildings, trees, rocks: the look decides) | `buildings(S)` |
 | `ground_y` | the horizon line the mid blocks stand on | |
 | `platforms` | [[x, y, w, h], …] solid ground the hero can stand on | |
-| `hazards` | [{kind: spikes, block or path, x, y, w, h, path?, box?}] | `hazardPath(hz)` |
+| `hazards` | [{kind: spikes, block or path, x, y, w, h, path?, box?}]; `box` is the size the path was drawn in, [w, h] or one number for a square | `hazardPath(hz)` |
 | `hero` | {x, y, size, facing, path, eye: [x, y, r], accent?}: the player; `path`/`accent` are SVG paths in a 64-unit box | `heroPath(h)`, `heroPath(h, 'accent')`, `heroEye(h)` |
 | `trail` | [[x, y], …] and `trail_kind`: `arc` (motion arc) or `string` (a line tied to the hero, e.g. a kite string) | `smooth(ctx, pts)`, `trailKind(S)` |
 | `pickups` | [{x, y, r}] with `pickup_shape` (circle, diamond, star) or `pickup_path` (24-unit SVG path) | `pickupPath(S, p)` |

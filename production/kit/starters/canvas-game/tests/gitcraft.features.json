@@ -1,6 +1,7 @@
 {
- "_how": "Optional for games (PLAYCRAFT plays the game). Steps: {press: 'Space'}, {hold: 'ArrowRight', ms: 500}, {tap: [x, y]}, {wait: 300}, {assert: 'window.game.state === \"play\"', name: '...'}.",
+ "_how": "Optional for games (PLAYCRAFT plays the game; tests/playthrough.mjs measures the balance). Steps: {press: 'Space'}, {hold: 'ArrowRight', ms: 500}, {tap: [x, y]}, {wait: 300}, {assert: 'window.__game.state === \"playing\"', name: '...'}.",
  "features": [
-  {"name": "starts from the title screen", "requirement": "start screen", "steps": [{"press": "Space"}, {"wait": 200}, {"assert": "window.game.state === 'play'", "name": "Space starts the game"}]}
+  {"name": "starts from the title screen", "requirement": "start screen", "steps": [{"press": "Space"}, {"wait": 200}, {"assert": "window.__game.state === 'playing'", "name": "Space starts the game"}]},
+  {"name": "pauses and resumes", "requirement": "pause", "steps": [{"press": "Space"}, {"wait": 200}, {"press": "Escape"}, {"wait": 100}, {"assert": "window.__game.paused", "name": "Escape pauses"}, {"press": "Escape"}, {"wait": 100}, {"assert": "!window.__game.paused", "name": "Escape resumes"}]}
  ]
 }

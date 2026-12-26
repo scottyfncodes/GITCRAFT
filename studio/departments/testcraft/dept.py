@@ -508,7 +508,11 @@ def _pt_sections(sm):
     """The report's tables: what a person reads first (bottlenecks, stuck lives, stalls), then each strategy."""
     mm = lambda s: "–" if s is None else f"{s / 60:.1f}"
     strats = list(sm["strategies"])
-    secs = [{"title": "Bottlenecks: each stage across strategies (minutes for lives that finished it)", "table": {
+    secs = [{"title": "Lives: how long each kind of player lasts, and what they score", "table": {
+        "head": ["player", "lives", "shortest (s)", "median (s)", "longest (s)", "median score", "best score", "how lives ended"],
+        "rows": [[st, d["runs"], *[d["life_s"][k] for k in ("shortest", "median", "longest")], (d["score"] or {}).get("median", "–"), (d["score"] or {}).get("best", "–"),
+                  ", ".join(f"{k} {v}" for k, v in d["outcomes"].items() if v)] for st, d in sm["strategies"].items()]}},
+            {"title": "Bottlenecks: each stage across strategies (minutes for lives that finished it)", "table": {
         "head": ["stage", "finished / reached", *[f"{st} (median min)" for st in strats], "slowest ÷ fastest", "deaths"],
         "rows": [[b["stage"], f"{b['completed']} / {b['reached']}", *[mm(b["median_s_by_strategy"].get(st)) for st in strats],
                   "–" if b["spread"] is None else f"{b['spread']}×", b["deaths"]] for b in sm["bottlenecks"]]}},

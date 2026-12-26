@@ -93,6 +93,14 @@ vk = visual.scope(sp_keep)
 check("scope: an existing identity with no new look asked for skips both picks (its current best screen is the target)", vk and vk["mode"] == "keep" and not vk["designs"], vk)
 sp_red = intake.parse("Give this game a new look", overrides=dict(copy.deepcopy(Q), mode={"existing": True, "workflow": "update", "focus": "visual"}))
 check("scope: a redesign of an existing project gets both picks", (visual.scope(sp_red) or {}).get("mode") == "pick")
+pl_ = [k for k in p3["order"] if k in ("build", "play.runs", "play.tune", "capture.shots", "qa.runs", "release.report")]
+check("plan v3: a new game is played and tuned before its pictures are taken; its runs are measured again after, and nothing about it gates the verdict",
+      pl_ == ["build", "play.runs", "play.tune", "capture.shots", "qa.runs", "release.report"] and T3["play.runs"]["advisory"] and T3["qa.runs"]["advisory"] and not any(T3[k]["criterion"] for k in ("play.runs", "play.tune", "qa.runs")), pl_)
+check("plan v3: an existing game, an app and a v2 record get no play pass", not any(k.startswith("play.") for pp in (planner.build(sp_red, DISC, version=3), pa, plan("Make a tiny one-button game called Kite Line", version=2)[0]) for k in pp["tasks"]))
+ps_, sp_ = plan("Make an arcade game about bees with music and sound effects", assets={"identity": False})
+sfx_ = [k for k in ps_["tasks"] if k.startswith("audio.sfx")]
+check("plan v3: a new game's sounds and music are made from its direction, as one set", sfx_ == ["audio.sfx"] and ps_["tasks"]["audio.sfx"]["params"]["sounds"]["json"] == "play.sounds"
+      and "design.direction" in ps_["tasks"]["audio.music"]["depends_on"] and not planner.validate(ps_), (sfx_, planner.validate(ps_)))
 p2, _ = plan("Make a tiny one-button game called Kite Line", version=2)
 check("plan v2: unchanged (no visual task; the direction keeps its v2 gate)", not any(k.startswith(("design.style", "design.design", "capture.", "review.", "release.look")) for k in p2["tasks"])
       and p2["tasks"]["design.direction"]["work_order"]["expected"][0]["validate"] == "direction")
@@ -350,12 +358,24 @@ check("moments: each signature moment became its own work order, and the shot ca
       sorted(mt) == ["build.moment.first-ribbon", "build.moment.title-reveal"] and set(mt) <= set(P["tasks"]["capture.shots"]["depends_on"]), mt)
 check("the build is issued only now (after both picks and the direction)", P["tasks"]["build"]["state"] == AWAITING_AGENT)
 shutil.copyfile(os.path.join(HERE, "fixtures", "visual", "game.html"), os.path.join(proj, "index.html"))
+st = engine.submit(pid, "build", files=[os.path.join(proj, "index.html")])
+check("build: a new game without a driver that plays it is refused (tests/playthrough.mjs)", not st["submission"]["accepted"] and "playthrough.mjs" in json.dumps([c for c in st["submission"]["checks"] if not c["ok"]]))
+os.makedirs(os.path.join(proj, "tests"), exist_ok=True); shutil.copyfile(os.path.join(HERE, "fixtures", "visual", "playthrough.mjs"), os.path.join(proj, "tests", "playthrough.mjs"))
 engine.submit(pid, "build", files=[os.path.join(proj, "index.html")]); engine.run(pid)
 P = store.load(pid)
-check("moments: their work orders are issued once the build exists", all(P["tasks"][k]["state"] == AWAITING_AGENT for k in mt), {k: P["tasks"][k]["state"] for k in mt})
+if P["tasks"].get("build.wire", {}).get("state") == AWAITING_AGENT: engine.submit(pid, "build.wire", files=[os.path.join(proj, "index.html")]); engine.run(pid); P = store.load(pid)
+pr_ = P["tasks"]["play.runs"]; runs = json.load(open(next(o["path"] for o in pr_["outputs"] if o["path"].endswith(".json"))))["strategies"] if pr_.get("outputs") else {}
+check("play pass: the game's own bots played the build before anyone judged it (lives and scores per player)", set(runs) == {"idle", "new", "practised"} and runs["practised"]["life_s"]["median"] > runs["new"]["life_s"]["median"], (pr_["state"], pr_.get("reason"), runs))
+check("play pass: the agent's tuning order is next; no moment, picture or check runs on an unplayed game", P["tasks"]["play.tune"]["state"] == AWAITING_AGENT and all(P["tasks"][k]["state"] == PENDING for k in mt + ["capture.shots", "qa.smoke"]))
+pod = json.load(open(os.path.join(store.task_dir(P, "play.tune"), "work_order.json")))
+json.dump({"checks": [], "changes": [], "runs": {}}, open(os.path.join(pod["out_dir"], "play.json"), "w"))
+check("play pass: an empty answer is refused", not engine.submit(pid, "play.tune", files=[os.path.join(pod["out_dir"], "play.json")])["submission"]["accepted"])
+st = engine.submit(pid, "play.tune", files=agent.play_pass(pod)); engine.run(pid)
+check("play pass: every check answered from the runs is accepted", st["submission"]["accepted"], [c for c in st["submission"]["checks"] if not c["ok"]])
+P = store.load(pid)
+check("moments: their work orders are issued once the game has been played and tuned", all(P["tasks"][k]["state"] == AWAITING_AGENT for k in mt), {k: P["tasks"][k]["state"] for k in mt})
 for k in mt: engine.submit(pid, k, files=[os.path.join(proj, "index.html")])
 P = store.load(pid)
-if "build.wire" in P["tasks"] and P["tasks"]["build.wire"]["state"] == AWAITING_AGENT: engine.submit(pid, "build.wire", files=[os.path.join(proj, "index.html")])
 st = engine.run(pid)
 P = store.load(pid)
 cs = P["tasks"]["capture.shots"]
@@ -436,6 +456,41 @@ res = SHOTS.capture({"root": proj, "entry": "index.html"}, [{"id": "secret", "na
 c = res[0]["captures"][0]
 check("shot runner: a shot whose content never appears is NOT SEEN with the reason, and only a diagnostic image is kept",
       not c["reached"] and "no-such-screen" in (c.get("reason") or "") and not c.get("image") and os.path.isfile(c.get("diagnostic") or ""), c)
+
+# ---------------------------------------------------------------- 5. fewer questions: a request that hands the choices over, and a product nobody named
+check("delegation: only words that hand the choices over count", all(intake.delegated(x) for x in ("Make a space game, you decide", "Surprise me with a game", "a puzzle game; dealer's choice"))
+      and not any(intake.delegated(x) for x in ("a game where you choose a card", "an app that helps you decide what to cook", "a surprise party planner")),
+      [x for x in ("Make a space game, you decide", "Surprise me with a game", "a puzzle game; dealer's choice", "a game where you choose a card", "an app that helps you decide what to cook", "a surprise party planner") if intake.delegated(x)])
+ask = "Make a mobile game about guiding moths through a night garden. You decide."
+pr = engine.plan(ask, overrides=copy.deepcopy(Q)); pid = pr.get("production") or pr.get("id"); P = store.load(pid); proj = P["spec"]["project"]["path"]
+check("no name: the folder comes from the request's own words", os.path.basename(proj) == "guiding-moths-through" and P["spec"]["title_assumed"], proj)
+other = engine.plan("Make a mobile game about guiding moths through a storm", overrides=copy.deepcopy(Q)); O = store.load(other.get("production") or other.get("id"))
+check("the name under the home-screen icon is never half a word", [intake.short_name(n) for n in ("Leading Light", "Harbour", "The Long Way Home Again")] == ["Leading Light", "Harbour", "The Long Way"])
+check("no name: a second unnamed game never lands in the first one's folder (it used to be planned as a continuation of it)", O["spec"]["project"]["path"] != proj
+      and not O["spec"]["mode"].get("existing"), O["spec"]["project"]["path"])
+engine.decide(pid, approve=True); engine.run(pid); P = store.load(pid)
+od = store.task_dir(P, "design.styles")
+for i, l in enumerate(ids6): png(os.path.join(od, "styles", l, "game.png"), 640, 360, cols[i])
+json.dump(dict(S, references=[]), open(os.path.join(od, "styles.json"), "w"))
+engine.submit(pid, "design.styles", files=[os.path.join(od, "styles.json")], run_after=True); P = store.load(pid)
+sel = (P["tasks"]["design.style_pick"].get("result") or {}).get("selection") or {}
+check("delegated: the style pick takes the recommendation and records the person's own words; the page is still made", P["tasks"]["design.style_pick"]["state"] == PASSED and sel["styles"] == [S["recommended"]]
+      and sel["delegated"].lower() == "you decide" and "you decide" in sel["approved_by"].lower() and any(o["role"] == "style_page" for o in P["tasks"]["design.style_pick"]["outputs"]), sel)
+od = store.task_dir(P, "design.designs"); lk = S["recommended"]
+nameless = {"product": "game", "style": lk, "recommended": "b", "reason": "the gauge makes wind the hero, as the game does", "designs": [design(i, lk) for i in range(3)]}
+write_designs(od, nameless)
+check("no name: designs that do not name the product are refused", not engine.submit(pid, "design.designs", files=[os.path.join(od, "designs.json")])["submission"]["accepted"])
+write_designs(od, dict(nameless, product_name="Moth Hour"))
+st = engine.submit(pid, "design.designs", files=[os.path.join(od, "designs.json")], run_after=True); P = store.load(pid)
+check("delegated: the design pick too, and the run goes straight on to the direction", P["tasks"]["design.design_pick"]["state"] == PASSED and P["tasks"]["design.direction"]["state"] == AWAITING_AGENT,
+      {k: (P["tasks"][k]["state"], P["tasks"][k].get("error")) for k in ("design.design_pick", "design.direction")})
+idx = open(os.path.join(proj, "index.html")).read()
+check("named with the design: the plan, the work orders and the starter's files carry the name", P["spec"]["title"] == "Moth Hour" and "Moth Hour" in json.dumps(P["tasks"]["design.direction"]["work_order"])
+      and "Game production" not in json.dumps(P["tasks"]) and "<title>Moth Hour</title>" in idx and "Game production" not in idx + open(os.path.join(proj, "manifest.webmanifest")).read(), P["spec"]["title"])
+engine.revise(pid, {"quality": {"max_rounds": 1}}, "a smaller quality bar"); P = store.load(pid)
+check("named: a later revision keeps the name and does not redo the picks", P["spec"]["title"] == "Moth Hour" and all(P["tasks"][k]["state"] == PASSED for k in ("design.styles", "design.style_pick", "design.designs", "design.design_pick")),
+      {k: P["tasks"][k]["state"] for k in P["order"] if k.startswith("design.")})
+check("name: what the person says with their pick wins", visual.product_name({"product_name": "Moth Hour"}, "love it, call it Lamplight") == "Lamplight" and visual.product_name({"product_name": "<b>"}) is None)
 
 print(f"\n{'OK' if not fails else 'FAILED'}: test_visual ({fails} failure(s))")
 sys.exit(1 if fails else 0)

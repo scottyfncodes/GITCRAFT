@@ -1,5 +1,5 @@
 // Render an HTML file as a phone browser shows it (390×664, toolbars up), full screen (390×844) and at desktop size (1440×900), 2× pixels, offline.
-//   node shoot.mjs <file.html> <out_dir> [--play]     writes <out_dir>/browser.png, <out_dir>/phone.png, <out_dir>/desktop.png (and play.png at 960×540 with --play)
+//   node shoot.mjs <file.html> <out_dir> [--play[=portrait]]     writes <out_dir>/browser.png, <out_dir>/phone.png, <out_dir>/desktop.png (and play.png at 960×540 with --play, 390×844 with --play=portrait)
 // The HTML file's folder is served at http://game.local/ (fonts and images beside it load); no network.
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -10,7 +10,7 @@ const [file, out, ...flags] = process.argv.slice(2);
 if (!file || !out) { console.error('usage: node shoot.mjs <file.html> <out_dir> [--play]'); process.exit(2); }
 mkdirSync(out, { recursive: true });
 const { browser } = await launch();
-const sizes = [['browser', 390, 664], ['phone', 390, 844], ['desktop', 1440, 900]].concat(flags.includes('--play') ? [['play', 960, 540]] : []);
+const sizes = [['browser', 390, 664], ['phone', 390, 844], ['desktop', 1440, 900]].concat(flags.includes('--play=portrait') ? [['play', 390, 844]] : flags.includes('--play') ? [['play', 960, 540]] : []);
 for (const [name, w, h] of sizes) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: name === 'phone' || name === 'browser', hasTouch: name === 'phone' || name === 'browser' });
   const R = { blocked: [], missing: [], requests: 0 };

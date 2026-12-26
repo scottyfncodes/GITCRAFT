@@ -83,10 +83,11 @@ export function pickupPath(S, p) {
 }
 
 // hazards: spikes (a row of teeth), block (a rectangle), or path (the scene's SVG path in a w×h box at x,y; box size given by hz.box, default [w,h])
+export function boxOf(hz) { return typeof hz.box === 'number' ? [hz.box, hz.box] : hz.box || [hz.w, hz.h]; }
 export function hazardPath(hz) {
   if (hz.kind === 'spikes') return spikes(hz, Math.max(3, Math.round(hz.w / 22)));
   const p = new Path2D();
-  if (hz.kind === 'path' && hz.path) { const [bw, bh] = hz.box || [hz.w, hz.h]; p.addPath(new Path2D(hz.path), new DOMMatrix().translateSelf(hz.x, hz.y).scaleSelf(hz.w / bw, hz.h / bh)); return p; }
+  if (hz.kind === 'path' && hz.path) { const [bw, bh] = boxOf(hz); p.addPath(new Path2D(hz.path), new DOMMatrix().translateSelf(hz.x, hz.y).scaleSelf(hz.w / bw, hz.h / bh)); return p; }
   p.rect(hz.x, hz.y, hz.w, hz.h); return p;
 }
 

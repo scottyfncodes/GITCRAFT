@@ -196,6 +196,18 @@ check("direction: illegible text is refused with the measured ratio",
 check("direction: a game without feedback, a curve or playtest questions is not decided",
       {k.split(":")[0] for k in bad(V(play=dict(play, feedback=play["feedback"][:2], curve=[], playtest=["fun"])))} == {"play.feedback", "play.curve", "play.playtest"})
 check("direction: placeholders are not decisions", "product: promise, audience and context are stated" in bad(V(product={"promise": "TODO", "audience": "tbd", "context": "..."})))
+G = lambda **o: [c["name"].split(":")[0] for c in direction.validate_game({"play": dict(play, **o)}) if not c["ok"]]
+check("direction (a new game): its sounds, its music and how long a run lasts; stock presets without events, shapes out of range and unknown moods are refused",
+      G() == [] and G(runs={"new": [30, 5]}) == ["play.runs"] and G(sounds=play["sounds"][:3]) == ["play.sounds"] and G(sounds=play["sounds"][:4] + [{"name": "x", "preset": "coin"}]) == ["play.sounds"]
+      and G(sounds=[dict(play["sounds"][0], pitch=9)] + play["sounds"][1:]) == ["play.sounds"] and G(music={"mood": "banging", "why": "because it is loud"}) == ["play.music"], (G(), G(runs={"new": [30, 5]})))
+pj = os.path.join(od, "play.json")
+def P_(**o):
+    d = {"checks": [{"id": k, "verdict": "yes", "evidence": "seen in the frames around the first input"} for k in direction.PLAY_CHECKS], "changes": [], "runs": {w: {"new": 20, "practised": 60} for w in ("before", "after")}, "left": []}
+    json.dump(dict(d, **o), open(pj, "w")); return [c["name"] for c in direction.validate_play(pj) if not c["ok"]]
+full = [{"id": k, "verdict": "yes", "evidence": "seen in the frames around the first input"} for k in direction.PLAY_CHECKS]
+check("play pass: every check answered with evidence; a 'no' must be listed as left, and a 'fixed' needs its change",
+      P_() == [] and len(P_(checks=full[:-1])) == 1 and len(P_(checks=full[:-1] + [dict(full[-1], verdict="no")])) == 1 and len(P_(checks=full[:-1] + [dict(full[-1], verdict="fixed")])) == 1
+      and len(P_(runs={"before": {"new": 20}})) == 1, P_())
 hc = direction.human_checks(json.load(open(production_agent.direction({"out_dir": od})[0])))
 check("direction: fun is handed to a person, never claimed", [q["kind"] for q in hc].count("playtest") == 3 and any(q["kind"] == "look" for q in hc))
 prod = {"tasks": {"design.direction": {"id": "design.direction", "outputs": [{"path": os.path.join(od, "direction.json"), "role": "direction"}]}}}
