@@ -139,10 +139,10 @@ def part_a(c):
     check("3 every acceptance criterion is measured by a planned task", plan["unmeasured_criteria"] == [], plan["unmeasured_criteria"])
     # ---- 5. dependency order
     pos = {t: i for i, g in enumerate(plan["parallel_groups"]) for t in g}
-    check("5 order (plan v3): the picks → direction → foundation → build (beside the assets) ; assets → integrate.<asset> → integrate.final → build.wire → visual review → QA → regression → release report → deploy",
+    check("5 order (plan v3): the picks → direction → foundation → build (beside the assets) ; assets → integrate.<asset> → integrate.final → build.wire → play pass → visual review → QA → regression → release report → deploy",
           load(pid).get("plan_version") == 3 and pos["foundation.identity"] < pos["build"] and set(T["build"]["depends_on"]) == {"foundation.scaffold", "foundation.identity", "design.direction",
                                                                                                                          "design.styles", "design.style_pick", "design.designs", "design.design_pick", "design.moments"}
-          and pos["design.design_pick"] < pos["design.direction"] < pos["build"] and pos["build.wire"] < pos["capture.shots"] < pos["review.gaps"] < min(pos[t] for t in T if t.startswith("qa."))
+          and pos["design.design_pick"] < pos["design.direction"] < pos["build"] and pos["build.wire"] < pos["play.runs"] < pos["play.tune"] < pos["capture.shots"] < pos["review.gaps"] < min(pos[t] for t in T if t.startswith("qa."))
           and all(pos[t] < pos[f"integrate.{t}"] < pos["integrate.final"] for t in T if t.startswith(("audio.", "levels.", "vfx.")))
           and max(pos["build"], pos["integrate.final"]) < pos["build.wire"] < min(pos[t] for t in T if t.startswith("qa."))
           <= max(pos[t] for t in T if t.startswith("qa.")) < pos["release.regression"] < pos["release.report"] < pos["release.deploy"])
@@ -181,6 +181,8 @@ def part_a(c):
     check("run stops at the agent's identity work order", st["status"] == "awaiting_agent" and "foundation.identity" in tasks_in(st, "awaiting_agent"), st["counts"])
     prod = load(pid)
     first_wave = [t for t in prod["tasks"] if t.startswith(("audio.", "levels.")) or t == "vfx.sparks"]
+    check("sound: one set designed with the game (the direction's play.sounds), in the direction's key", {os.path.basename(o["path"]) for o in prod["tasks"]["audio.sfx"]["outputs"] if o["format"] == "ogg"}
+          == {"jump.ogg", "coin.ogg", "powerup.ogg", "hit.ogg", "click.ogg"}, prod["tasks"]["audio.sfx"]["outputs"])
     check("department tasks passed their gates", all(prod["tasks"][t]["state"] == "passed" for t in first_wave), {t: prod["tasks"][t]["state"] for t in first_wave})
     mc = max_concurrency(prod, first_wave)
     check("6 measured parallelism: department tasks really overlapped", mc >= 2, mc)
@@ -227,6 +229,11 @@ def part_a(c):
     check("build.wire work order lists every integrated asset and the approved icon set", len(wo["handoff"]["integrated_assets"]) == len(man) and wo["handoff"].get("icon_snippet"))
     changed = agent.wire(wo, defect=True); git_commit(proj, "Lantern Drift: assets and icon wired")
     st = call(c, "production_submit", {"production": pid, "task": "build.wire", "files": [os.path.join(proj, f) for f in changed], "notes": "wired"}, timeout=2400)
+    runs_ = load(pid)["tasks"]["play.runs"]
+    lives = json.load(open(next(o["path"] for o in runs_["outputs"] if o["path"].endswith(".json"))))["strategies"] if runs_.get("outputs") else {}
+    check("play pass: bots played the shipped js/game.js by the dozen, and tuning it is the next work order", {"idle", "new", "practised"} == set(lives) and "play.tune" in tasks_in(st, "awaiting_agent")
+          and not any(t.startswith("build.moment.") for t in tasks_in(st, "awaiting_agent")), (runs_["state"], runs_.get("error") or runs_.get("reason"), lives))
+    st = call(c, "production_submit", {"production": pid, "task": "play.tune", "files": agent.play_pass(wo_("play.tune")), "notes": "played; one weakness listed"}, timeout=2400)
     moments = [t for t in tasks_in(st, "awaiting_agent") if t.startswith("build.moment.")]
     check("moments: each signature moment is its own work order once the build is wired", sorted(moments) == ["build.moment.first-ember", "build.moment.lantern-out"], tasks_in(st, "awaiting_agent"))
     for m in moments: st = call(c, "production_submit", {"production": pid, "task": m, "files": [os.path.join(proj, "js", "game.js")], "notes": "the moment is in the game loop"}, timeout=2400)
@@ -345,7 +352,7 @@ def part_b(c):
           T["anim.gpu"]["state"] == "blocked" and T["anim.gpu"].get("reason") and not T["anim.gpu"].get("outputs"), T["anim.gpu"].get("reason"))
     check("B1 blocked propagates to dependents", T["after.gpu"]["state"] == "blocked" and T["after.gpu"].get("blocked_by") == ["anim.gpu"])
     check("B2 failed department: retried once, then failed with its error", T["audio.broken"]["state"] == "failed" and len(T["audio.broken"]["attempts"]) == 2, T["audio.broken"].get("error"))
-    check("B independent tasks still completed", T["audio.sfx.click"]["state"] == "passed" and T["audio.coin_a"]["state"] == "passed" and T["audio.coin_b"]["state"] == "passed")
+    check("B independent tasks still completed (the game's own sound set waits for its direction)", T["audio.sfx"]["state"] == "pending" and T["audio.coin_a"]["state"] == "passed" and T["audio.coin_b"]["state"] == "passed")
     check("B2 integration of a failed asset does not start (blocked, nothing copied); the final integration is blocked, the code build is not",
           T["integrate.audio.broken"]["state"] == "blocked" and T["integrate.final"]["state"] == "blocked" and code_path_open(T)
           and not os.path.exists(os.path.join(ws, "neg", "assets", "audio", "corrupt.wav")), {k: T[k]["state"] for k in ("integrate.audio.broken", "integrate.final", "build")})

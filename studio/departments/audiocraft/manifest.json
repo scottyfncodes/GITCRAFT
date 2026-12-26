@@ -113,16 +113,13 @@
  },
  "actions": {
   "sfx": {
-   "summary": "Synthesise a game sound effect (seeded; several variations).",
+   "summary": "Synthesise a game sound effect (seeded; several variations), or a game's whole set in one call: a preset is the gesture; pitch, length, wave, bright and reverb give it this game's material.",
    "requires": [
     "numpy",
     "ffmpeg"
    ],
    "params": {
     "type": "object",
-    "required": [
-     "preset"
-    ],
     "properties": {
      "preset": {
       "type": "string",
@@ -171,6 +168,116 @@
         "opus",
         "flac"
        ]
+      }
+     },
+     "pitch": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 4,
+      "description": "× the preset's pitch"
+     },
+     "length": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 4,
+      "description": "× the preset's length"
+     },
+     "wave": {
+      "type": "string",
+      "enum": [
+       "sine",
+       "triangle",
+       "square",
+       "saw"
+      ],
+      "description": "sine soft, triangle woody, square retro, saw harsh"
+     },
+     "bright": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3,
+      "description": "× the low-pass cutoff: below 1 is muffled, above 1 is crisp"
+     },
+     "reverb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.8,
+      "description": "the space it sits in (0 dry)"
+     },
+     "sounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "a set, instead of `preset`: one entry per event of the game",
+      "items": {
+       "type": "object",
+       "required": [
+        "name",
+        "preset"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "event": {
+         "type": "string",
+         "description": "what it answers (a note)"
+        },
+        "preset": {
+         "type": "string",
+         "enum": [
+          "coin",
+          "jump",
+          "laser",
+          "explosion",
+          "hit",
+          "powerup",
+          "blip",
+          "footstep",
+          "whoosh",
+          "splash",
+          "magic",
+          "click",
+          "alarm",
+          "thud"
+         ]
+        },
+        "pitch": {
+         "type": "number",
+         "minimum": 0.25,
+         "maximum": 4,
+         "description": "× the preset's pitch"
+        },
+        "length": {
+         "type": "number",
+         "minimum": 0.25,
+         "maximum": 4,
+         "description": "× the preset's length"
+        },
+        "wave": {
+         "type": "string",
+         "enum": [
+          "sine",
+          "triangle",
+          "square",
+          "saw"
+         ],
+         "description": "sine soft, triangle woody, square retro, saw harsh"
+        },
+        "bright": {
+         "type": "number",
+         "minimum": 0.1,
+         "maximum": 3,
+         "description": "× the low-pass cutoff: below 1 is muffled, above 1 is crisp"
+        },
+        "reverb": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 0.8,
+         "description": "the space it sits in (0 dry)"
+        }
+       }
       }
      }
     }

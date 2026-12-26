@@ -57,6 +57,12 @@ ok, r = c.call("audiocraft_sfx", {"preset": "coin", "frobnicate": 1, "out_dir": 
 check("unknown parameter refused", not ok and "frobnicate" in str(r), r)
 ok, r = c.call("audiocraft_sfx", {"preset": "coin", "out_dir": "/root/elsewhere"})
 check("output outside the workspace refused by the GITCRAFT policy", not ok and "GITCRAFT policy" in str(r), r)
+kit = [{"name": "lit", "event": "a light is caught", "preset": "coin", "wave": "triangle", "pitch": 0.7, "reverb": 0.4}, {"name": "bump", "event": "a rock", "preset": "hit", "bright": 0.5}]
+ok, r = c.call("audiocraft_sfx", {"sounds": kit, "formats": ["wav", "ogg"], "out_dir": f"{ws}/sfxset"})
+check("audiocraft: a game's whole sound set in one call, each file named after its event", ok and r["status"] == "ok"
+      and {os.path.basename(o["path"]) for o in r["outputs"] if o["format"] == "ogg"} == {"lit.ogg", "bump.ogg"}, r if not ok else r.get("outputs"))
+ok, r = c.call("audiocraft_sfx", {"sounds": kit, "preset": "coin", "out_dir": f"{ws}/x"})
+check("audiocraft: a preset and a set together is refused", not ok or r.get("status") != "ok", r)
 
 
 def run(tool, args, label, need=None, timeout=1800, expect_checks=True):
@@ -221,6 +227,11 @@ ok, r = c.call("testcraft_playthroughs", {"traces": f"{ws}/qa/pt/traces", "thres
 failed = sorted(c_["name"] for c_ in (r.get("checks", []) if isinstance(r, dict) else []) if not c_["ok"])
 check("testcraft: playthroughs flags only against the game's own thresholds (read from its file)", isinstance(r, dict) and r.get("status") == "failed"
       and failed == ["at most 0 lives stuck in a stage", "stage reef: slowest/fastest strategy ≤ 3×"], failed or r)
+json.dump({"life_s": {"sprinter": [1, 2]}, "min_skill_ratio": 1.2}, open(f"{ws}/qa/pt_life.json", "w"))
+ok, r = c.call("testcraft_playthroughs", {"traces": f"{ws}/qa/pt/traces", "thresholds": f"{ws}/qa/pt_life.json", "out_dir": f"{ws}/qa/pt_lf"})
+lf = {c_["name"]: c_["ok"] for c_ in (r.get("checks", []) if isinstance(r, dict) else [])}
+check("testcraft: playthroughs measures how long each player's life lasts, against the game's own target", isinstance(r, dict) and set(r["strategies"]["sprinter"]["life_s"]) == {"shortest", "median", "longest"}
+      and any(k.startswith("a sprinter player's life lasts") and not v for k, v in lf.items()), lf or r)
 bad = f"{ws}/qa/pt_bad"; os.makedirs(bad, exist_ok=True); shutil.copy(f"{ws}/qa/pt/traces/grazer-1.jsonl", bad)
 open(f"{bad}/cut.jsonl", "w").write('{"type":"run","game":"x","strategy":"a","seed":1}\n{"type":"stage","t":0,"stage":"s"}\n')
 ok, r = c.call("testcraft_playthroughs", {"traces": bad, "out_dir": f"{ws}/qa/pt_bad_out"})

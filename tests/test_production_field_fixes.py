@@ -88,7 +88,7 @@ engine.decide(pid, approve=True)
 prod = store.load(pid)
 check("revise: applied: still a new build", not prod["spec"]["mode"].get("existing"), prod["spec"]["mode"])
 check("revise: applied: every earlier task is still planned, plus the new one", before_tasks | {"audio.ambience.night"} <= set(prod["tasks"]), sorted(before_tasks - set(prod["tasks"])))
-check("revise: applied: the production's own integrated sounds are not 'reused' (their tasks stay)", {f"audio.sfx.{x}" for x in prod["spec"]["assets"]["sfx"]} <= set(prod["tasks"]),
+check("revise: applied: the production's own integrated sounds are not 'reused' (their tasks stay)", {k for k in before_tasks if k.startswith("audio.")} <= set(prod["tasks"]) and any(k.startswith("audio.sfx") for k in prod["tasks"]),
       sorted(k for k in before_tasks if k.startswith("audio.sfx") and k not in prod["tasks"]))
 redefined = sorted(k for k, v in before_defs.items() if k in prod["tasks"] and json.dumps({d: prod["tasks"][k].get(d) for d in engine.TASK_DEF}, sort_keys=True) != v)
 check("revise: applied: adding one task redefines only what now waits for it (integrate.final); the scaffold keeps its starter, nothing else is redone",

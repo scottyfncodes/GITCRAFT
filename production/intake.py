@@ -61,6 +61,38 @@ def _first(text, table):
     return (best[1], best[2]) if best else (None, None)
 
 
+DELEGATED = re.compile(r"\b(surprise me|(?:you|claude) (?:can |should |may )?(?:pick|choose|decide)(?: on)? (?:the |its |an? )?(?:\w+ )?(?:style|look|design|icon|art|visuals|everything|direction)"
+                       r"|(?:your|claude'?s|dealer'?s) (?:call|choice)|(?:do not|don'?t|without|no need to) (?:ask(?:ing)?|check(?:ing)? (?:in )?with) me|no check-?ins|(?:build|make|finish|run) (?:it|this|everything) autonomously)\b"
+                       r"|(?:^|[.,;:!?(—-]\s*)you (?:can )?(?:decide|choose|pick)(?=\s*(?:[.,;!)]|$))", re.I)
+
+
+def delegated(prompt):
+    """The words with which the person handed the visual picks over ("surprise me", "you choose the look", "no check-ins"), or None.
+    Only words about the work count: "you choose a card" is a mechanic."""
+    m = DELEGATED.search(prompt or "")
+    return m.group(0).strip(" .,;:!?(—-\n") if m else None
+
+
+FILLER = set("""a an the and or of to for in on at by with where when that which who whose this it its is are be you your i me my we our one two three make build create
+    design develop write want need please game games app site website web mobile mobile-first first phone browser desktop polished simple small little fun cool new
+    complete original about like arcade puzzle platformer casual 2d 3d full called named single player""".split())
+
+
+def folder_words(prompt):
+    """A folder name for a product nobody named yet: its first few words that say what it is ("lighthouse-beam-guide")."""
+    w = [x for x in re.findall(r"[a-z0-9][a-z0-9-]*", re.split(r"[.!?\n]", DELEGATED.sub(" ", prompt).strip().lower())[0]) if x not in FILLER]
+    return " ".join(w[:3])
+
+
+def short_name(name, fits=15):
+    """The name under a home-screen icon: the whole name when a phone has room for it, else its first whole words, never half a word."""
+    out = ""
+    for w in name.split():
+        if len(f"{out} {w}".strip()) > fits: break
+        out = f"{out} {w}".strip()
+    return out or name[:fits]
+
+
 def _title(prompt, t):
     m = re.search(r"(?:called|named|titled)\s+[\"“']?([A-Z][\w' -]{1,40}?)[\"”']?(?:[,.;:]|\s+(?:for|that|with|where|in)\b|$)", prompt)
     if m: return m.group(1).strip()
@@ -202,12 +234,14 @@ def parse(prompt, project=None, overrides=None, existing=None):
     if deliverable == "game" and not genres:
         questions.append({"id": "genre", "essential": False, "question": "What kind of game is it?", "default": "arcade"})
 
-    title = _title(prompt, t) or (deliverable.title() + " production")
+    title = _title(prompt, t)
+    unnamed = not title   # a working title until the design pick names it (plan v3)
+    if unnamed: title = deliverable.title() + " production"
     # ---- engineering standard (proportionate: personal / public / sensitive), icon and attribution standards
     prof, pw = standards.profile_for(t, deliverable)
     if not pw: assumptions.append(f"nobody named who uses it or what it holds: the {prof} engineering standard")
     web = deliverable in ("game", "app", "site")
-    spec = {"title": title, "prompt": prompt, "deliverable": deliverable, "dimension": dimension, "platform": platform,
+    spec = {"title": title, "title_assumed": unnamed, "delegated": delegated(prompt), "prompt": prompt, "deliverable": deliverable, "dimension": dimension, "platform": platform,
             "genres": genres, "genres_assumed": genres_assumed, "features": feats, "assets": assets, "quality": q, "project": proj, "authorisations": auth,
             "engineering": {"profile": prof, "because": pw}, "icon": {"mode": None, "required": web and not existing},
             "attribution": {"required": web and not existing}, "mode": _mode(prompt, project, existing, overrides),
@@ -216,6 +250,7 @@ def parse(prompt, project=None, overrides=None, existing=None):
             "backend": {"provider": None, "needed": bool(feats.get("backend")), "because": _w(t, RULES["features"]["backend"])}, "because": because, "assumptions": assumptions, "questions": questions, "optional_criteria": []}
     if overrides:
         spec = merge(spec, overrides)
+        if overrides.get("title"): spec["title_assumed"] = False
         # what follows from the deliverable is re-derived when an override changed it (unless also overridden), so
         # the quality bar matches what is actually being made, e.g. a "level pack" re-classified as an asset pack
         d, qo = spec["deliverable"], (overrides.get("quality") or {})

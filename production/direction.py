@@ -8,6 +8,8 @@ and legible, the build depends on it, and the release lists the questions only a
 
   scope(spec)            which parts this production needs: art, play, interaction (or None: no direction task)
   work_order(spec)       the agent's brief, instructions and expected file
+  game_lines / validate_game   what a NEW game's direction also decides: its sounds, its music, how long a run lasts
+  tune_work_order        the play pass: after the build the agent plays it, measures it and improves it (plan v3)
   validate(path, base)   the gate: measurable checks only (completeness, placeholder text, contrast, numbers).
                          It cannot judge taste and does not pretend to: a passing direction is a decided one, not
                          a good one. PIXELCRAFT, PLAYCRAFT and a person judge the result.
@@ -55,7 +57,7 @@ def work_order(spec):
         ins += ["art.concept: ONE idea the whole look comes from, taken from the product's own world (a harbour chart at night; a baker's order pad). "
                 "Not adjectives: 'clean and modern' is refused.",
                 "art.palette: background, surface, primary, accent, text as #rrggbb, each with a job; text on background ≥ 4.5:1 and primary on background ≥ 3:1 "
-                "(checked). art.type: display and body faces with why they suit it. art.shape: the shape language (radii, line weight, silhouettes). "
+                "(checked). art.type: {display, body, why}: the two faces and why they suit it. art.shape: the shape language (radii, line weight, silhouettes). "
                 "art.motion: what moves, how fast, and what never moves. art.avoid: at least two things this must never look like.",
                 "Use the ui-design skill's Explore phase (three genuinely different directions, pick one and say why) when the project has no look yet"
                 + ("; keep the established identity where the request does not change it." if existing else ".")]
@@ -175,7 +177,135 @@ def validate(path, base=None):
     return out
 
 
-VALIDATORS = {"direction": validate}
+MOODS = ("heroic", "calm", "tense", "playful", "mysterious", "sad", "adventure")
+SOUND_PRESETS = ("coin", "jump", "laser", "explosion", "hit", "powerup", "blip", "footstep", "whoosh", "splash", "magic", "click", "alarm", "thud")   # AudioCraft's sfx presets
+SOUND_SHAPE = {"pitch": (0.25, 4), "length": (0.25, 4), "bright": (0.1, 3), "reverb": (0, 0.8)}
+KEYS = ("C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B")
+PLAYERS = ["idle", "new", "practised"]   # the bots a new game brings (BOTS in the starter's rules.js)
+
+
+def new_game(spec):
+    """A new game gets the whole play loop (plan v3): its sound comes from its feedback table, and its balance is played and tuned."""
+    return spec.get("deliverable") == "game" and not (spec.get("mode") or {}).get("existing")
+
+
+def game_lines(spec):
+    """What a new game's direction also decides: how it sounds and how long a run lasts. The departments and the bots take them from here."""
+    a = spec.get("assets") or {}
+    stated = not any(x.startswith("music mood not named") for x in spec.get("assumptions") or [])
+    L = ["play.runs: {\"new\": [min, max], \"practised\": [min, max]}: how many seconds one run lasts (start to win or lose, median) for a first-time player and for one "
+         "who has played for an hour. Choose them for this game and its moment of use; tests/playthrough.mjs plays both, and the balance is tuned to them."]
+    if a.get("sfx"):
+        L.append("play.sounds: 4 to 14 sounds, one for each play.feedback event that should be heard, so the game sounds like its own world instead of a stock arcade: "
+                 "{name (file name, a-z0-9_-), event, preset, pitch?, length?, wave?, bright?, reverb?}. preset is the gesture (" + ", ".join(SOUND_PRESETS) + "); the rest is the "
+                 "material: pitch and length multiply (0.25 to 4), wave is sine (soft), triangle (woody), square (retro) or saw (harsh), bright 0.1 to 3, reverb 0 to 0.8. Keep one family "
+                 "of materials across the set; the reward is the most pleasant sound and the most frequent sound is the shortest and quietest in character."
+                 + (" The request's own words suggest: " + ", ".join(a["sfx"]) + "." if not any(x.startswith("sound effects not listed") for x in spec.get("assumptions") or []) else ""))
+    if a.get("music"):
+        L.append("play.music: {mood (" + ", ".join(MOODS) + "), key?, tempo?, why}: " + (f"the request asks for {a['music']['mood']} music." if stated else
+                 "nobody named a mood, so choose the one this world and this pace need."))
+    return L
+
+
+def validate_game(D, sfx=True, music=True):
+    """The checks for what game_lines asks. Shape only: whether it sounds right is listened to, whether it plays right is played."""
+    out, Y = [], D.get("play") if isinstance(D.get("play"), dict) else {}
+    add = lambda name, ok, detail=None: out.append({"name": name, "ok": bool(ok), "detail": detail})
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    R = Y.get("runs") if isinstance(Y.get("runs"), dict) else {}
+    band = lambda k: isinstance(R.get(k), list) and len(R[k]) == 2 and all(num(x) for x in R[k]) and 0 < R[k][0] < R[k][1]
+    add("play.runs: how long a run lasts for a new and a practised player, [min, max] seconds each", band("new") and band("practised"), Y.get("runs"))
+    if sfx:
+        S = Y.get("sounds") if isinstance(Y.get("sounds"), list) else []
+        bad = [str((x or {}).get("name") if isinstance(x, dict) else x) for x in S if not (isinstance(x, dict) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", str(x.get("name") or ""))
+               and _said(x.get("event"), 3) and x.get("preset") in SOUND_PRESETS and x.get("wave") in (None, "sine", "triangle", "square", "saw")
+               and all(x.get(k) is None or num(x[k]) and lo <= x[k] <= hi for k, (lo, hi) in SOUND_SHAPE.items()) and set(x) <= {"name", "event", "preset", "wave", *SOUND_SHAPE})]
+        names = [x.get("name") for x in S if isinstance(x, dict)]
+        add("play.sounds: 4 to 14 sounds, each with its own name, event and preset, shapes in range", 4 <= len(S) <= 14 and not bad and len(set(names)) == len(names), bad or f"{len(S)} found")
+    if music:
+        M = Y.get("music") if isinstance(Y.get("music"), dict) else {}
+        add("play.music: a mood AudioCraft plays, and why", M.get("mood") in MOODS and _said(M.get("why"), 8) and M.get("key") in (None, *KEYS)
+            and (M.get("tempo") is None or isinstance(M["tempo"], int) and 40 <= M["tempo"] <= 220), M or None)
+    return out
+
+
+# ---------------------------------------------------------------- the play pass: what the visual review is to the look, for the play
+PLAY_CHECKS = {
+    "first-ten": "A first-time player acts within three seconds and earns something within ten, without reading more than a line.",
+    "answers": "Every action and every outcome is answered in the same step, seen and heard (frames around the event, and window.__game.sounds).",
+    "no-dead-time": "There is always a decision to make: no stretch over about three seconds where doing nothing is right.",
+    "new-things": "Each step of the curve asks for something new, not only faster; most new players see at least the second one.",
+    "fair-fail": "Every loss could be seen coming and named afterwards; the shortest runs are mistakes, not bad luck. Count it over 40 runs: "
+                 "losses whose warning showed for under a second are the rules' fault, so change the rules.",
+    "practice-pays": "A practised player lasts longer or scores more by doing something a new one does not, not by waiting.",
+    "risk": "A tempting risk keeps coming back: a safe choice and a better-paid dangerous one.",
+    "another-go": "The result names what to beat, retry is one input and under a second, and the second run differs from the first.",
+}
+
+
+def tune_work_order(spec):
+    return {"brief": f"Play {spec['title']}, measure it, and make it better to play. The checks after this one ask whether it works and how it looks; this pass decides whether anyone wants a second go.",
+            "tools": ["node tests/playthrough.mjs (20 runs per player in about a second)", "Playwright + Chromium with ?bot=new and ?bot=practised: the real build, played",
+                      "the playcraft skill, for the vocabulary"],
+            "instructions": [
+                "Read the runs already measured (the play.runs report in the hand-off) beside the direction: play.runs, play.curve, play.feel, play.mastery. Look at the shortest runs first, then the "
+                "medians, where runs end and what ends them, and which steps of the curve new players never reach. If it could not run, repair tests/playthrough.mjs first.",
+                "Watch it: open the real build at phone size with ?bot=new, then ?bot=practised, and save a frame every 100 ms around what matters (the first input, a reward, a near miss, a new step, the "
+                "fail, the retry). Open the frames in order and look: does the eye know what happened, does the hit land, is the next threat readable? Then play it with scripted input of your own.",
+                "Answer every check in play.json: " + " ".join(f"{k}: {v}" for k, v in PLAY_CHECKS.items()),
+                "Change what is wrong, the most noticeable first: the numbers in one place (TUNE), then the rules (a step that only gets faster gets a new idea; a dominant strategy gets a counter; a dull "
+                "stretch gets a risk worth taking), then the answers (particles, sound, hit-stop, camera). Cut what serves no pillar. Run the playthrough again after every change.",
+                "Never tune the bots to reach the numbers: `new` stays late and imprecise, `practised` sees only what a person sees. If the target in play.runs turns out wrong for this game, change it in "
+                "direction.json and say why.",
+                "Stop when every check is yes or fixed, or after three rounds of changes; what is left goes in `left`, honestly. Better to play is not a claim of fun: a person answers play.playtest.",
+                'Write play.json: {"checks": [{"id": "first-ten", "verdict": "yes|fixed|no", "evidence": "what the frames or the runs showed"}, …one per check], "changes": [{"what": "…", "why": "…"}], '
+                '"runs": {"before": {"new": s, "practised": s}, "after": {"new": s, "practised": s}}, "left": ["…"]}. Submit it with the files you changed.'],
+            "expected": [{"path": "play.json", "format": "json", "keys": ["checks", "changes", "runs"], "validate": "play_pass", "role": "play_pass"}],
+            "license": "owned by the project"}
+
+
+def validate_play(path, base=None):
+    try: D = json.load(open(path))
+    except (OSError, ValueError) as e: return [{"name": "play.json opens as JSON", "ok": False, "detail": str(e)}]
+    out = []
+    add = lambda name, ok, detail=None: out.append({"name": name, "ok": bool(ok), "detail": detail})
+    C = {c.get("id"): c for c in D.get("checks") or [] if isinstance(c, dict)}
+    short = [k for k in PLAY_CHECKS if (C.get(k) or {}).get("verdict") not in ("yes", "fixed", "no") or not _said((C.get(k) or {}).get("evidence"), 15)]
+    add("every play check is answered (yes, fixed or no) with what was seen or measured", not short, short or None)
+    no, left = [k for k, c in C.items() if c.get("verdict") == "no"], [x for x in D.get("left") or [] if _said(x, 6)]
+    add("what is still wrong is listed in `left`", len(left) >= len(no), no or None)
+    ch = [c for c in D.get("changes") or [] if isinstance(c, dict) and _said(c.get("what"), 6) and _said(c.get("why"), 6)]
+    fixed = [k for k, c in C.items() if c.get("verdict") == "fixed"]
+    add("every change says what and why, and a check marked fixed has a change behind it", len(ch) == len(D.get("changes") or []) and (ch or not fixed), fixed or None)
+    R = D.get("runs") if isinstance(D.get("runs"), dict) else {}
+    add("runs: the medians before and after, for a new and a practised player",
+        all(isinstance((R.get(w) or {}).get(p), (int, float)) for w in ("before", "after") for p in ("new", "practised")), R or None)
+    return out
+
+
+def validate_playthrough(path, base=None, project=None):
+    """The game's driver plays THIS game: the starter's toy rules are not it."""
+    import os
+    from . import builtins
+    rules, toy = os.path.join(project or "", "rules.js"), os.path.join(builtins.STARTERS, "canvas-game", "rules.js")
+    same = os.path.isfile(rules) and os.path.isfile(toy) and open(rules, encoding="utf-8").read() == open(toy, encoding="utf-8").read() and "'../rules.js'" in open(path, encoding="utf-8").read()
+    return [{"name": "tests/playthrough.mjs plays this game (rules.js is no longer the starter's toy)", "ok": not same, "detail": "rules.js is still the starter's example" if same else None}]
+
+
+validate_playthrough.wants_project = True
+VALIDATORS = {"direction": validate, "play_pass": validate_play, "playthrough": validate_playthrough}
+
+
+def structure_lines(starter):
+    """How a new game's code is laid out, so that it can be played by the hundred and looked at frame by frame."""
+    if starter:
+        return ["The scaffold is a working game to build on, not a blank page: rules.js (what happens: pure, seeded, no DOM), view.js (the only file that draws), game.js (states and one answer per "
+                "event), kit/ (fixed timestep with hit-stop and slow motion, mouse/touch/keyboard input, shake, particles and squash, sound that is ready on the first tap). Keep that split and the kit, "
+                "extend them freely, and replace the toy in rules.js, view.js and ANSWERS completely. A 3D game replaces view.js with a three.js renderer (vendored into the project, no CDN) and keeps the rest.",
+                "Write this game's own BOTS (idle, new, practised) in rules.js and keep tests/playthrough.mjs running: `node tests/playthrough.mjs` plays 60 runs in a second. Use it while you build."]
+    return ["Keep the rules apart from the drawing (a module with no DOM, a seeded generator, a fixed timestep), so that tests/playthrough.mjs can play whole runs without a browser: it writes one trace per "
+            "run for the players idle, new and practised (PT_STRATEGY, PT_SEED, PT_SECONDS, PT_OUT; the format, with a score on the last line, is in docs/studio.md, TestCraft). GITCRAFT's own example is "
+            "production/kit/starters/canvas-game."]
 
 
 def build_lines(spec):
@@ -192,7 +322,7 @@ def build_lines(spec):
               "the play.feel numbers as named constants in one place, and the play.curve steps at their times. Input is read every frame and never dropped; "
               "a fail is telegraphed before it lands; retry is one input and under a second.",
               "The first ten seconds teach by play: the player acts within three seconds of starting, with at most one line of instruction. No tutorial wall.",
-              "Expose the run's state for measurement: window.__game = {state: 'title'|'playing'|'over', score, time, ...numbers that change during play}. "
+              "Expose the run's state for measurement: window.__game = {state: 'title'|'playing'|'failing'|'over', score, time, ...numbers that change during play}. "
               "PLAYCRAFT reads it; without it the play session is scored from pixels alone.",
               "Play it yourself at phone and desktop size before submitting, and tune play.feel by playing. Record the values you kept in direction.json's play.feel "
               "if they changed. Fun is not claimed: the play.playtest questions go to a person at release."]

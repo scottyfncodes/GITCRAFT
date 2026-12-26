@@ -160,35 +160,35 @@ check("resolution: when the re-verification passes, the finding is resolved (wit
 # department QA: a department that ran 'ok' but produced nothing shippable fails its own gate, and goes back to it
 G = new(GAME, "g2")
 wav = os.path.join(ws, "jump.wav"); open(wav, "wb").write(b"RIFF")
-t = finish(G, "audio.sfx.jump", {"status": "ok", "checks": [], "outputs": [{"path": wav, "role": "sfx", "format": "wav"}]})
-r1 = G["tasks"].get("audio.sfx.jump.r1")
+t = finish(G, "audio.sfx", {"status": "ok", "checks": [], "outputs": [{"path": wav, "role": "sfx", "format": "wav"}]})
+r1 = G["tasks"].get("audio.sfx.r1")
 check("department failure: an ok result with no shippable deliverable (wav, ship wants ogg) fails department QA and goes back to AudioCraft (seed varied)",
       t["state"] == FAILED and any(g["condition"].startswith("department QA") and not g["ok"] for g in t["gate_results"]) and r1 and r1["routed_to"] == "Studio · audiocraft"
       and r1["params"]["seed"] == engine.REWORK_SEED, t.get("gate_results"))
 ogg = os.path.join(ws, "jump.ogg"); open(ogg, "wb").write(b"OggS")
 check("department QA: the deliverables gate passes on a validated output with the ship role and format",
-      all(g["ok"] for g in gates.evaluate(G["tasks"]["audio.sfx.jump"], {"status": "ok"}, {"outputs": [{"path": ogg, "role": "sfx", "format": "ogg"}]})))
-f = F(G, "audio.sfx.jump")[0]
+      all(g["ok"] for g in gates.evaluate(G["tasks"]["audio.sfx"], {"status": "ok"}, {"outputs": [{"path": ogg, "role": "sfx", "format": "ogg"}]})))
+f = F(G, "audio.sfx")[0]
 check("finding (department): owner and route are the department's, never the agent's",
       f["layer"] == "department" and f["routed_to"] == "Studio · audiocraft" and f["owner"] == "Studio · audiocraft" and f["criterion"] == "asset_sfx", f)
-for n in range(2): finish(G, "audio.sfx.jump", {"status": "ok", "checks": [], "outputs": [{"path": wav, "role": "sfx", "format": "wav"}]})
-f = F(G, "audio.sfx.jump")[0]
+for n in range(2): finish(G, "audio.sfx", {"status": "ok", "checks": [], "outputs": [{"path": wav, "role": "sfx", "format": "wav"}]})
+f = F(G, "audio.sfx")[0]
 check("retry exhaustion (department): two re-runs, then a person decides (escalation), never a third automatic run",
-      "audio.sfx.jump.r3" not in G["tasks"] and G["tasks"]["escalate.audio.sfx.jump"]["state"] == NEEDS_APPROVAL and f["status"] == "escalated: waiting for a person"
+      "audio.sfx.r3" not in G["tasks"] and G["tasks"]["escalate.audio.sfx"]["state"] == NEEDS_APPROVAL and f["status"] == "escalated: waiting for a person"
       and f["retry"] == "escalated to a person", f)
 
 # integration failure: a defective integrated file → its department; an unwired asset → the agent
 V = new(GAME, "g3")
 for tid in V["order"]:
     if V["tasks"][tid]["stage"] in ("foundation", "production"): engine._set(V, V["tasks"][tid], PASSED)
-iv = V["tasks"]["integrate.audio.sfx.jump"]
-iv["result"] = {"integrated": [{"dest": "/p/assets/audio/jump.ogg", "dest_rel": "assets/audio/jump.ogg", "sha256": "a", "role": "sfx", "format": "ogg", "task": "audio.sfx.jump", "replaced": False}]}
+iv = V["tasks"]["integrate.audio.sfx"]
+iv["result"] = {"integrated": [{"dest": "/p/assets/audio/jump.ogg", "dest_rel": "assets/audio/jump.ogg", "sha256": "a", "role": "sfx", "format": "ogg", "task": "audio.sfx", "replaced": False}]}
 engine._set(V, iv, PASSED)
 finish(V, "qa.assets", {"status": "failed", "checks": [{"name": "assets open", "ok": False, "detail": [{"path": "audio/jump.ogg", "ok": False, "error": "truncated"}]}],
                         "outputs": [{"path": "/r.json", "role": "report", "format": "json"}]})
 f = F(V, "qa.assets")[0]
 check("integration failure: a defective integrated file is routed to the department that made it (AudioCraft), reported in Integration QA",
-      f["layer"] == "integration" and f["routed_to"] == "Studio · audiocraft" and f["severity"] == "blocker" and "audio.sfx.jump.r1" in V["tasks"]
+      f["layer"] == "integration" and f["routed_to"] == "Studio · audiocraft" and f["severity"] == "blocker" and "audio.sfx.r1" in V["tasks"]
       and not any(k.startswith("fix.qa.assets") for k in V["tasks"]), f)
 W = new(GAME, "g4")
 finish(W, "qa.assets", {"status": "ok", "checks": [], "outputs": [{"path": "/r.json", "role": "report", "format": "json"}]})
@@ -205,11 +205,11 @@ check("optional: a failed optional extra is 'not delivered (optional)', severity
       f["status"] == "not delivered (optional)" and f["severity"] == "optional" and "escalate.audio.music" not in O["tasks"]
       and report.verdict(report.acceptance(O)).startswith("READY") and qa.layers(O)["department"]["status"] == "passed", (f, report.verdict(report.acceptance(O)), qa.layers(O)))
 U = new(GAME, "g6")
-pass_all(U, keep=["audio.sfx.jump"])
-finish(U, "audio.sfx.jump", {"status": "blocked", "reason": "AudioCraft runtime not installed", "install": ["scripts/install-studio.sh"]})
-f = F(U, "audio.sfx.jump")[0]
+pass_all(U, keep=["audio.sfx"])
+finish(U, "audio.sfx", {"status": "blocked", "reason": "AudioCraft runtime not installed", "install": ["scripts/install-studio.sh"]})
+f = F(U, "audio.sfx")[0]
 check("unavailable tool: a missing runtime is 'unavailable', severity incomplete, never a defect or a re-run; the verdict is INCOMPLETE",
-      f["severity"] == "incomplete" and f["status"].startswith("unavailable") and "audio.sfx.jump.r1" not in U["tasks"] and report.verdict(report.acceptance(U)) == "INCOMPLETE"
+      f["severity"] == "incomplete" and f["status"].startswith("unavailable") and "audio.sfx.r1" not in U["tasks"] and report.verdict(report.acceptance(U)) == "INCOMPLETE"
       and qa.layers(U)["department"]["status"] == "incomplete", (f, report.verdict(report.acceptance(U))))
 X = new(APP, "a3")
 t = finish(X, "qa.features", {"status": "blocked", "reason": "TestCraft browser missing", "install": ["playwright"]})
@@ -243,7 +243,7 @@ check("review-only productions: no Product QA task and no fix orders (measure, c
 # ---------------------------------------------------------------- 5. determinism
 def run_once(folder):
     Z = new(APP, folder); finish(Z, "qa.request", res)
-    finish(Z, "audio.sfx.tap" if "audio.sfx.tap" in Z["tasks"] else next(t for t in Z["order"] if t.startswith("audio.sfx.")),
+    finish(Z, next(t for t in Z["order"] if t.startswith("audio.sfx")),
            {"status": "ok", "checks": [], "outputs": [{"path": wav, "role": "sfx", "format": "wav"}]})
     strip = lambda f: {k: (v.replace(Z["store"], "<store>") if isinstance(v, str) else [x.replace(Z["store"], "<store>") for x in v] if isinstance(v, list) else v) for k, v in f.items()}
     return json.dumps([strip(f) for f in qa.findings(Z)], sort_keys=True), json.dumps(qa.layers(Z), sort_keys=True), [k for k in Z["order"]]

@@ -20,7 +20,7 @@ READY, NOT READY, or INCOMPLETE with the reasons the evaluation could not finish
 import concurrent.futures as cf, copy, hashlib, json, os, shutil, sys, threading, time, traceback
 from . import evaluator
 from . import PENDING, IN_PROGRESS, AWAITING_AGENT, COMPLETE, PASSED, FAILED, BLOCKED, NEEDS_APPROVAL, SKIPPED, TERMINAL, VERSION
-from . import inside_roots, roots, store_root, store_root_for
+from . import inside_roots, roots, store_root, store_root_for, store_roots
 from . import intake, discovery, planner, executors, builtins, gates, store, report as _report
 from . import lifecycle, recon, icons, maturity, artifacts, approvals
 
@@ -121,6 +121,7 @@ def resolve(prod, v):
                 val = data
                 for k in v["json"].split("."): val = val.get(k) if isinstance(val, dict) else None
             if val is None and "default" in v: val = copy.deepcopy(v["default"])
+            if val is None and "default" in v: return None   # left out: the department's own default
             if val is None: raise HandoffError(f"{outs[0]['path']} has no {v['json']!r}")
             if v.get("extend") and isinstance(val, list):   # the project's own entries first, then the handed-on ones
                 val = list(v["extend"]) + [x for x in val if x not in v["extend"]]
@@ -180,11 +181,22 @@ def _slim(res):
 
 
 # ---------------------------------------------------------------- the lifecycle: idea → recon → discovery → decisions → approved
+def _new_folder(spec, store_dir=None):
+    """Where a product with no folder is made. A named one gets its name (and a folder it already has is that product's own);
+    an unnamed one gets words from its request and a folder of its own, never another unnamed product's."""
+    root = roots()[0]
+    if not spec.get("title_assumed"): return os.path.join(root, store.slugify(spec["title"]))
+    base = os.path.join(root, store.slugify(intake.folder_words(spec["prompt"]) or spec["title"]))
+    taken = {p["project"] for r in {*store_roots(), *([os.path.realpath(store_dir)] if store_dir else [])} for p in store.list_all(r)}
+    free = lambda p: p not in taken and not (os.path.isdir(p) and os.listdir(p))
+    return next(p for p in [base] + [f"{base}-{n}" for n in range(2, 1000)] if free(p))
+
+
 def idea(text, project=None, overrides=None, store_dir=None, source=None):
     """Save an idea (any size: a sentence to a master prompt, a GitHub URL, a project folder). Nothing is read or built."""
     spec = intake.parse(text, project, overrides)
     if not spec["project"]["path"] and spec["deliverable"] in ("game", "app", "site"):
-        spec["project"]["path"] = os.path.join(roots()[0], store.slugify(spec["title"]))
+        spec["project"]["path"] = _new_folder(spec, store_dir)
     p = spec["project"]["path"]
     if p and not inside_roots(p):
         raise PermissionError(f"GITCRAFT policy: project {p} is outside the workspace roots ({':'.join(roots())})")
@@ -923,7 +935,8 @@ def _prepare(prod, t):
         ctx = {"prod": {"id": prod["id"]}, "task": copy.deepcopy(t), "project": _project(prod), "params": params, "out_dir": out_dir,
                "upstream": copy.deepcopy(_upstream(prod, t)), "auth": dict(prod["spec"]["authorisations"]), "approved": t.get("approved"),
                "spec": copy.deepcopy(prod["spec"]), "choice": t.get("choice"), "approval_note": t.get("approval_note"),
-               "tasks": {k: {"state": eff(prod, k)["state"], "approved": eff(prod, k).get("approved")} for k in prod["tasks"]},
+               "tasks": {k: {"state": eff(prod, k)["state"], "approved": eff(prod, k).get("approved"),
+                             "delegated": ((eff(prod, k).get("result") or {}).get("selection") or {}).get("delegated")} for k in prod["tasks"]},
                "inside_roots": inside_roots, "previous_manifest": copy.deepcopy((t.get("last_result") or {}).get("integrated")),
                "replace_auth": dict((prod.get("replace_assets") or {}).get("authorized") or {}), "integrated": copy.deepcopy(_integrated(prod)),
                "inherited": copy.deepcopy(_inherited(prod)),
@@ -941,6 +954,24 @@ def _finish(prod, t, res):
     ex = res.pop("expand", None) if isinstance(res, dict) else None
     _finish_result(prod, t, res)
     if ex and t["state"] == PASSED: _expand(prod, t, ex)
+    sel = res.get("selection") if isinstance(res, dict) and t["state"] == PASSED else None
+    if sel and sel.get("delegated"): prod.setdefault("decisions", []).append(f"approved: {t['id']} ({sel.get('design') or ', '.join(sel.get('styles') or [])}): picked for the person, whose request says '{sel['delegated']}'")
+    if sel and sel.get("product_name"): _name(prod, sel["product_name"])
+
+
+def _name(prod, name):
+    """An unnamed product gets the name settled with the design pick, everywhere its placeholder title stood. Passed work carries it
+    too, so that a later revision still recognises that work as unchanged."""
+    was = prod["spec"]["title"]
+    if name == was: return
+    say = lambda v: json.loads(json.dumps(v).replace(json.dumps(was)[1:-1], json.dumps(name)[1:-1]))
+    for t in prod["tasks"].values():
+        for k in ("title", "params", "work_order"):
+            if t.get(k): t[k] = say(t[k])
+    prod["spec"] = dict(say({k: v for k, v in prod["spec"].items() if k not in ("prompt", "project")}), prompt=prod["spec"]["prompt"], project=prod["spec"]["project"], title=name, title_assumed=False, title_was=was)
+    prod["overrides"] = dict(prod.get("overrides") or {}, title=name, title_was=was)
+    prod.setdefault("decisions", []).append(f"approved: named {name} with the design pick (it had no name)")
+    store.event(prod, "named", was=was, name=name)
 
 
 def _expand(prod, t, ex):

@@ -127,12 +127,18 @@ def crossfade_loop(x, length, xfade):
 SFX_PRESETS = ["coin", "jump", "laser", "explosion", "hit", "powerup", "blip", "footstep", "whoosh", "splash", "magic", "click", "alarm", "thud"]
 
 
-def sfx(preset, seed=0, variation=0.15):
-    r = np.random.default_rng(seed)
+def sfx(preset, seed=0, variation=0.15, pitch=1.0, length=1.0, wave=None, bright=1.0, reverb_mix=0.0):
+    """One effect. `preset` is the gesture; the rest is its material, so two games never share the same coin: pitch and
+    length multiply the preset's, `wave` replaces its tonal oscillator (sine is soft, triangle woody, square retro, saw
+    harsh; a noise layer stays noise), `bright` moves its low-pass, reverb_mix puts it in a space."""
+    r = np.random.default_rng(seed); tone = wave
     j = lambda v, amt=variation: v * (1 + r.uniform(-amt, amt))   # seeded variation
 
     def render(wave, f0, dur, slide=0.0, vib=(0, 0), duty=0.5, duty_sweep=0.0, att=0.002, dec=None, sus=0.0, punch=0.0,
                lpf=None, lpf_sweep=0.0, hpf=None, arp=None, noise_mix=0.0):
+        f0 *= pitch; dur *= length; slide /= length; dec = dec and dec * length; arp = arp and (arp[0], arp[1] * length)
+        if tone and wave != "noise": wave = tone
+        if bright != 1.0: lpf = min(16000, (lpf or 8000) * bright)
         n = int(dur * SR); t = np.arange(n) / SR
         f = f0 * np.exp(slide * t)
         if vib[0]: f = f * (1 + vib[0] * np.sin(2 * np.pi * vib[1] * t))
@@ -163,15 +169,15 @@ def sfx(preset, seed=0, variation=0.15):
         x = mixadd(render("noise", j(300), j(0.14), slide=-j(4), dec=0.12, punch=1.0, lpf=j(1800)) * 0.9,
                    render("sine", j(90), 0.14, slide=-6, dec=0.1) * 0.5)
     elif p == "whoosh":
-        n = int(j(0.6) * SR); t = np.arange(n) / SR
-        w = band_noise(n, r, j(900), q=0.8)
+        n = int(j(0.6) * length * SR); t = np.arange(n) / SR
+        w = band_noise(n, r, j(900) * pitch, q=0.8)
         sweep = np.sin(np.pi * t / t[-1]) ** 2
-        x = onepole_lp(w * sweep, 400 + 5000 * sweep)
+        x = onepole_lp(w * sweep, np.minimum(16000, (400 + 5000 * sweep) * bright))
     elif p == "splash":
         x = render("noise", j(2000), j(0.7), slide=-j(1.5), dec=0.65, punch=0.8, lpf=j(6000), lpf_sweep=-1.5)
         n = len(x)
         for _ in range(14):   # droplets
-            s = int(r.uniform(0.05, 0.6) * SR); dur = int(0.04 * SR)
+            s = int(r.uniform(0.05, 0.6) * length * SR); dur = int(0.04 * SR)
             if s + dur < n:
                 tt = np.arange(dur) / SR; x[s:s + dur] += 0.25 * np.sin(2 * np.pi * r.uniform(900, 2600) * (1 + 3 * tt) * tt) * np.exp(-tt / 0.012)
     elif p == "magic":
@@ -181,6 +187,9 @@ def sfx(preset, seed=0, variation=0.15):
     elif p == "alarm": x = render("square", j(880), j(0.6), vib=(0.25, j(6)), duty=0.5, sus=0.8, dec=0.1, lpf=5000)
     elif p == "thud": x = mixadd(render("sine", j(110), j(0.35), slide=-j(5), dec=0.33, punch=1.5), 0.3 * render("noise", 200, 0.08, dec=0.07, lpf=900))
     else: raise ValueError(f"unknown preset {preset}; presets: {', '.join(SFX_PRESETS)}")
+    if reverb_mix:
+        x = reverb(np.concatenate([x, np.zeros(int(1.1 * SR))]), 1.2, reverb_mix, rng=r)
+        x = x[:np.nonzero(np.abs(x) > 1e-3 * np.abs(x).max())[0][-1] + 1]
     x = x - x.mean()
     fade = min(len(x), int(0.004 * SR)); x[-fade:] *= np.linspace(1, 0, fade)
     return normalize(x, -1.0)

@@ -77,6 +77,21 @@ Only what can be measured. The same file always gets the same answer.
   feedback pairs.
 - `done_when`: at least three statements.
 
+### A new game also decides (plan v3)
+
+- `play.runs`: `{"new": [min, max], "practised": [min, max]}`, how many seconds one run should last for a first-time and a practised player.
+- `play.sounds`: 4 to 14 sounds, one per event worth hearing: `{name, event, preset, pitch?, length?, wave?, bright?, reverb?}`. AudioCraft makes exactly this
+  set in one call, so a game sounds like its own world and not like the genre's stock coin and jump.
+- `play.music`: `{mood, key?, tempo?, why}`.
+
+## The play pass (plan v3, new games)
+
+What the visual review is to the look, for the play. Once the game is wired, `play.runs` has the game's own bots play it (TestCraft `playthroughs`, 36 lives) and
+measures how long lives last, what ends them and whether practice pays. `play.tune` is then the agent's: watch it, answer eight checks from frames and
+runs (the first ten seconds, an answer for everything, no dead time, new things, a fair fail, practice pays, a tempting risk, another go), change what is
+wrong, and write down what is left. The signature moments, the pictures and QA come after, on the tuned game; `qa.runs` measures it again. All of it is
+advisory: simulated play is not playtesting, and nothing here says a game is fun.
+
 ## What it cannot check
 
 Taste. A direction that passes is a decided one, not a good one. So:

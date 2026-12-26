@@ -8,7 +8,7 @@ reads traces. Times are simulated seconds. Records:
   {"type": "sample", "t": s, "progress"?: 0..1, "resources"?: {name: number}, "alive"?: bool}
   {"type": "gain",   "t": s, "resource": str, "amount": number, "source"?: str}          a resource came in (batched is fine)
   {"type": "event",  "t": s, "kind": str, "id"?: str}                                      purchases, milestones, revives...
-  {"type": "end",    "t": s, "outcome": "died" | "completed" | "timeout", "cause"?: str}  last line
+  {"type": "end",    "t": s, "outcome": "died" | "completed" | "timeout", "cause"?: str, "score"?: number}  last line
 
 Unknown record types and fields are ignored. Nothing here judges whether a game is good: it describes what the
 autopilot lives did, and flags only against thresholds the game itself supplies.
@@ -83,7 +83,7 @@ def analyse_run(recs, stall_s=300.0, low=None):
         s["duration"] = round((s["leave"] or t_end) - s["enter"], 2)
         s["gains"] = {k: dict(v) for k, v in s["gains"].items()}; s["low_s"] = dict(s["low_s"]); s["events"] = dict(s["events"])
     return {"game": run.get("game"), "strategy": str(run.get("strategy")), "seed": run.get("seed"), "time": t_end,
-            "outcome": end.get("outcome"), "cause": end.get("cause"), "final_stage": stages[-1]["stage"] if stages else None, "stages": stages}
+            "outcome": end.get("outcome"), "cause": end.get("cause"), "score": end.get("score") if isinstance(end.get("score"), (int, float)) else None, "final_stage": stages[-1]["stage"] if stages else None, "stages": stages}
 
 
 def _q(xs, p):
@@ -131,7 +131,9 @@ def summarise(runs, outlier_k=3.0):
         deaths = defaultdict(lambda: defaultdict(int))
         for r in rs:
             if r["outcome"] == "died": deaths[r["final_stage"]][r["cause"] or "unknown"] += 1
-        strategies[st] = {"runs": len(rs), "outcomes": {o: sum(1 for r in rs if r["outcome"] == o) for o in OUTCOMES},
+        lives, scores = [r["time"] for r in rs], [r["score"] for r in rs if r["score"] is not None]
+        strategies[st] = {"runs": len(rs), "life_s": {"shortest": _q(lives, 0), "median": _q(lives, 0.5), "longest": _q(lives, 1)},
+                          "score": {"median": _q(scores, 0.5), "best": _q(scores, 1)} if scores else None, "outcomes": {o: sum(1 for r in rs if r["outcome"] == o) for o in OUTCOMES},
                           "final_stages": [r["final_stage"] for r in rs], "stages": table,
                           "deaths": {k: dict(v) for k, v in deaths.items()}}
     # bottlenecks: per stage, completion and how differently long it takes each strategy (only lives that finished it)
@@ -174,6 +176,17 @@ def threshold_checks(summary, th):
                            "detail": {"reached": b["reached"], "completed": b["completed"]}})
         if th.get("max_strategy_spread") and b["spread"] is not None:
             checks.append({"name": f"stage {b['stage']}: slowest/fastest strategy ≤ {th['max_strategy_spread']}×", "ok": b["spread"] <= th["max_strategy_spread"], "detail": b["median_s_by_strategy"]})
+    S = summary["strategies"]
+    for st, band in (th.get("life_s") or {}).items():   # how long a life lasts for this kind of player (median, simulated seconds)
+        got = S.get(st, {}).get("life_s", {}).get("median")
+        checks.append({"name": f"a {st} player's life lasts {band[0]}–{band[1]} s (median)", "ok": got is not None and band[0] <= got <= band[1], "detail": S.get(st, {}).get("life_s") or "not played"})
+    if th.get("min_skill_ratio"):   # practice must pay: the practised player lasts longer, scores more, or finishes more often than the new one
+        n, p = S.get("new"), S.get("practised")
+        ratio = lambda a, b: round(b / a, 2) if a and b else None
+        got = {"life": ratio(n["life_s"]["median"], p["life_s"]["median"]), "score": ratio((n["score"] or {}).get("median"), (p["score"] or {}).get("median")),
+               "finished": [n["outcomes"]["completed"], p["outcomes"]["completed"]]} if n and p else None
+        checks.append({"name": f"practice pays: a practised player does ≥ {th['min_skill_ratio']}× as well as a new one", "detail": got or "needs the strategies `new` and `practised`",
+                       "ok": bool(got) and (max(got["life"] or 0, got["score"] or 0) >= th["min_skill_ratio"] or got["finished"][1] > got["finished"][0] * th["min_skill_ratio"])})
     if th.get("max_stuck_lives") is not None:
         checks.append({"name": f"at most {th['max_stuck_lives']} lives stuck in a stage", "ok": len(summary["stuck"]) <= th["max_stuck_lives"], "detail": summary["stuck"][:10]})
     return checks

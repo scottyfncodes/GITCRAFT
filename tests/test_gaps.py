@@ -47,6 +47,17 @@ for name in ("static-app", "canvas-game", "vite-react"):
         st, at = standards.check(d, "public", "app"), standards.attribution(d)
         check(f"starter {name}: already meets the public standard and the attribution standard", st["status"] == "ok" and at["status"] == "ok",
               [c for c in st["checks"] + at["checks"] if not c["ok"]])
+import re as _re, subprocess as _sp, shutil as _sh
+toy = os.path.join(ws, "canvas-game-plays"); builtins.scaffold(ctx(toy, {"dirs": [], "starter": "canvas-game", "title": "Tide Pool"}))
+if _sh.which("node"):
+    r = _sp.run(["node", "tests/playthrough.mjs"], cwd=toy, capture_output=True, text=True, timeout=120)
+    mid = {m[0]: int(m[1]) for m in _re.findall(r"^(\w+)\s+life (\d+) s", r.stdout, _re.M)}
+    check("starter canvas-game: it is a game: its bots play it by the dozen without a browser, and practice pays", r.returncode == 0 and set(mid) == {"idle", "new", "practised"}
+          and mid["idle"] < mid["new"] < mid["practised"], (mid, r.stderr[-300:]))
+from production import direction as _dr
+v = _dr.validate_playthrough(os.path.join(toy, "tests", "playthrough.mjs"), project=toy)
+open(os.path.join(toy, "rules.js"), "a").write("\n// this game's own rules\n")
+check("starter canvas-game: shipping its toy rules is refused; a game's own rules pass", not v[0]["ok"] and _dr.validate_playthrough(os.path.join(toy, "tests", "playthrough.mjs"), project=toy)[0]["ok"], v)
 busy = os.path.join(ws, "busy"); os.makedirs(busy); open(os.path.join(busy, "notes.txt"), "w").write("mine")
 builtins.scaffold(ctx(busy, {"dirs": [], "starter": "static-app", "title": "X"}))
 check("starter: never copied into a folder that already has files", sorted(os.listdir(busy)) == ["notes.txt"])

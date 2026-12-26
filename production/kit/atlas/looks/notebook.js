@@ -120,7 +120,7 @@ export function game(ctx, S, L, W, H) {
   for (const hz of S.hazards || []) {
     let polys;
     if (hz.kind === 'spikes') { const n = Math.max(3, Math.round(hz.w / 22)), tw = hz.w / n; polys = Array.from({ length: n }, (_, i) => [[hz.x + i * tw, hz.y + hz.h], [hz.x + i * tw + tw / 2, hz.y], [hz.x + (i + 1) * tw, hz.y + hz.h]]); }
-    else if (hz.kind === 'path' && hz.path) { const [bw, bh] = hz.box || [hz.w, hz.h]; polys = flatten(hz.path, (px, py) => [hz.x + px * hz.w / bw, hz.y + py * hz.h / bh]); }
+    else if (hz.kind === 'path' && hz.path) { const [bw, bh] = L.boxOf(hz); polys = flatten(hz.path, (px, py) => [hz.x + px * hz.w / bw, hz.y + py * hz.h / bh]); }
     else polys = [rectPts(hz.x, hz.y, hz.w, hz.h)];
     scribble(L.hazardPath(hz), bbox(polys), { color: P.red, width: 3.2, gap: 3.5, alpha: 0.75, angle: 1.2 });
     for (const p of polys) stroke(p, { color: '#b42a20', width: 1.9, passes: 2, amp: 1, closed: true, step: 4 });

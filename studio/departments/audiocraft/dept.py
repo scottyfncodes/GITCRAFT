@@ -47,12 +47,22 @@ def _write(ctx, stem, x, formats, role, loop=None, extra=None):
 
 
 # ---------------------------------------------------------------- actions
+SHAPE = ("pitch", "length", "wave", "bright", "reverb")
+
+
 def sfx(ctx, p):
+    """One effect (with variations), or a game's whole set at once (`sounds`: one entry per event, each its own gesture and material)."""
+    if bool(p.get("preset")) == bool(p.get("sounds")): raise StudioError("give either `preset` (one sound) or `sounds` (a set: [{name, preset, pitch, …}])")
     ctx.used("studio_synth"); outs, meas = [], []
-    for v in range(p["variations"]):
-        x = synth.sfx(p["preset"], seed=ctx.seed * 1000 + v, variation=p["variation"])
-        stem = f"{p.get('name') or p['preset']}_{v + 1:02d}" if p["variations"] > 1 else (p.get("name") or p["preset"])
-        outs += _write(ctx, stem, x, p["formats"], "sfx"); meas.append(dict(_measure(x), file=stem + ".wav"))
+    many, sounds = p["variations"] > 1, p.get("sounds") or [dict({k: p[k] for k in SHAPE if p.get(k) is not None}, preset=p["preset"], name=p.get("name") or p["preset"])]
+    names = [s["name"] for s in sounds]
+    if len(set(names)) != len(names): raise StudioError(f"two sounds share a name: {sorted(n for n in set(names) if names.count(n) > 1)}")
+    for i, s in enumerate(sounds):
+        for v in range(p["variations"]):
+            x = synth.sfx(s["preset"], seed=ctx.seed * 1000 + i * 100 + v, variation=p["variation"], pitch=s.get("pitch", 1.0), length=s.get("length", 1.0),
+                          wave=s.get("wave"), bright=s.get("bright", 1.0), reverb_mix=s.get("reverb", 0.0))
+            stem = f"{s['name']}_{v + 1:02d}" if many else s["name"]
+            outs += _write(ctx, stem, x, p["formats"], "sfx"); meas.append(dict(_measure(x), file=stem + ".wav"))
     ctx.stage("synthesised", files=len(outs))
     checks = [{"name": f"{m['file']} is audible and unclipped", "ok": m["peak_dbfs"] > -12 and m["clipped_samples"] == 0 and m["seconds"] > 0.02,
                "detail": f"peak {m['peak_dbfs']} dBFS, {m['seconds']} s"} for m in meas]

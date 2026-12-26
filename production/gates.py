@@ -26,7 +26,8 @@ import json, os, re
 from . import executors
 
 
-SOURCE_ROLES = {"icon_master", "icon_native", "model_source"}   # kept in the project, not referenced by the web build (a model's .blend, previews, record)
+# kept in the project, not referenced by the web build: an icon master, a model's .blend and record, a palette file (its colours ship as named tokens)
+SOURCE_ROLES = {"icon_master", "icon_native", "model_source", "palette"}
 
 
 def get(d, path):
