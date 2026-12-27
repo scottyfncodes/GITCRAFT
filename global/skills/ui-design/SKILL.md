@@ -6,7 +6,8 @@ description: Design, build or refine the interface of an app, site or game (scre
 # Interface design: Explore → Build → Audit → Refine
 
 Load only the reference for the phase you are in: `references/explore.md`, `references/craft.md` (Build),
-`references/motion.md` (any animation), `references/games.md` (any game). This file is the whole workflow.
+`references/motion.md` (any animation), `references/games.md` (any game), `references/resources.md` (only when a part is worth taking
+from outside). This file is the whole workflow.
 
 ## 0. Whose taste wins (read before anything)
 
@@ -52,6 +53,10 @@ tokens (colour, type scale, spacing scale, radii, shadows, durations) and the pr
 not each instance. Phone first: iPhone 13/17 widths, safe areas, 44 px targets, 16 px inputs, the toolbar-shrunk viewport.
 Every visible state ships: hover, pressed, focus, disabled, loading, empty, error.
 
+When the screen needs something slow to get right by hand (a data chart, a gesture, an agent's tool calls, a living surface, a polished
+state change), `references/resources.md` says which of seven outside sources fits the purpose, stack and phone budget, what is free, and how to
+make the part belong. It is optional: most screens need none of them, and none of them ever sets the look.
+
 ## 4. Audit the rendered result, not the code
 
 1. Build or serve the app and run PIXELCRAFT (`pixelcraft_audit`, the `pixelcraft` skill). It measures spacing,
@@ -77,6 +82,6 @@ Every visible state ships: hover, pressed, focus, disabled, loading, empty, erro
 
 ## Tools, not dependencies
 
-No design skill or package is installed into the project for this. Icons, marks and illustrations come from
+No design skill, design system or MCP server is installed into the project for this; a part from `references/resources.md` is copied in as source. Icons, marks and illustrations come from
 VectorCraft (SVG in the project's stroke and palette), raster work from PhotoCraft, icons for apps from the App Icon
 Studio. Fonts are self-hosted files with licences the project can ship. Sources and credits: `NOTICE.md`.

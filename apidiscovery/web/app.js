@@ -254,6 +254,20 @@
   function flash(msg) { $('trayText').textContent = msg; }
 
   function openDialog(title, body) { $('dlgTitle').textContent = title; $('dlgBody').replaceChildren(...body); const d = $('dlg'); if (!d.open) d.showModal(); d.scrollTop = 0; $('dlgBody').scrollTop = 0; }
+  // The label changes in place: every label shares one grid cell, so the button never resizes, and the result is announced.
+  function copyButton(text, code) {
+    const said = h('span', { class: 'sr', role: 'status' });
+    const btn = h('button', { class: 'btn copy', type: 'button', 'data-state': 'idle', 'aria-label': 'Copy example' },
+      h('span', { class: 'cicon', 'aria-hidden': 'true' }), h('span', { class: 'clabel', 'aria-hidden': 'true' }, h('span', {}, 'Copy example'), h('span', {}, 'Copied'), h('span', {}, 'Selected')));
+    let timer;
+    btn.addEventListener('click', async () => {
+      let state = 'copied';
+      try { await navigator.clipboard.writeText(text); } catch { state = 'selected'; getSelection().selectAllChildren(code); }
+      btn.dataset.state = state; said.textContent = state === 'copied' ? 'Example copied' : 'The browser blocked copying. The code is selected: copy it from there.';
+      clearTimeout(timer); timer = setTimeout(() => { btn.dataset.state = 'idle'; said.textContent = ''; }, state === 'copied' ? 1800 : 4000);
+    });
+    return h('div', { class: 'copywrap' }, btn, said);
+  }
   function openDetail(e, why) {
     const sm = summary(e), lang = $('lang').value, pf = platform();
     const lists = h('div', { class: 'sw' },
@@ -262,7 +276,7 @@
       h('div', {}, h('h4', {}, 'Unknown'), h('ul', {}, sm.unknown.map((x) => h('li', {}, x)))));
     const g = guide(e, lang, pf);
     const code = h('pre', { tabindex: '0' }, h('code', {}, g.code));
-    const copy = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(g.code); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select the code to copy'; } setTimeout(() => { copy.textContent = 'Copy example'; }, 1600); } }, 'Copy example');
+    const copy = copyButton(g.code, code);
     const alts = alternatives(e, 4);
     openDialog(e.name, [
       h('p', { class: 'desc' }, e.description || 'No description in the catalogue.'),
