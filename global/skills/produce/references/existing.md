@@ -24,6 +24,8 @@ proven. Say that reading back to the person in a line, with the Discovery Report
 - An existing identity with no new look asked for skips both visual picks; a redesign starts with them.
 - When you can read the repository's open issues, pass them: `production_start {text, project, issues: [{number, title, labels}]}`.
 - A tool (CLI, library, script) gets no icon, credit or interface audit; `qa.tests` runs its own tests.
+- Readiness gaps you notice outside the assignment (`~/.gitcraft/runtime/docs/app-standards.md`, "Production readiness") are reported, not built. The exception is what your
+  own change touches: a new payment, account or data feature ships with its row done.
 - Deliver in the project's own way: its branch and PR conventions, its CI, its deployment.
 
 ## "Run GITCRAFT report"

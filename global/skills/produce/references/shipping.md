@@ -15,6 +15,10 @@ asset the page loads, icons, Pulse, phone and desktop in Chromium). Never ask th
 - A host the sandbox cannot reach is UNVERIFIED, not a defect: say DEPLOYED · VERIFICATION INCOMPLETE, never READY and never NOT READY for it.
 - Never say done or live without the report's evidence. Give the PR link, the live URL and the look page.
 
+**When a live release is broken**, restore first and diagnose second: revert the pull request, merge the revert through the gate and run `verify-live` on it. That is a routine
+release, unless the revert itself changes a schema or a deployment setting. A revert does not undo a database migration: when the previous code could not run on the new schema,
+work out the way back before shipping. Restoring data, or promoting an older deployment by hand, is the person's decision: give them the exact step.
+
 **Everything consequential waits for the person** (infrastructure, new hosting, `backend.provision`, a changed deployment setting, a secret, a database schema, paid
 services). You can never approve these and `production_approve` refuses. The task's reason says how: start the project's `gitcraft-approval.yml` run, the person
 approves it in GitHub, then `python3 -m production approve-external <production> <task> --run <url>` (verified against GitHub).

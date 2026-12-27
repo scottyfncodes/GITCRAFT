@@ -19,8 +19,11 @@ statistic. Then `production_promote`, or `production_discard {park: true}`. Neve
 
 Hosted Postgres is set up only after the person approves `backend.provision`. Use the connected Neon account with separate development and production environments, secrets
 only in the hosting env vars and a git-ignored `.env`, and a `backend.json` with names only.
+Prefer migrations that only add; before one that drops or rewrites data, tell the person how it would be restored.
 
 # Standards
 
 A personal app stays simple; public and sensitive ones get validation, error handling, pinned dependencies, auth and rate limits. `qa.standards` lists what it could not decide as review
-items: address them or say so. Wire in `icons.snippet.json` exactly and remove old icon references. `docs/app-standards.md`.
+items: address them or say so. Wire in `icons.snippet.json` exactly and remove old icon references. What no file check can see (record-level access, vulnerable
+dependencies, backups, payments, privacy) is in "Production readiness, by what the project does" in `~/.gitcraft/runtime/docs/app-standards.md`: read only the rows
+true of this project. A standalone game needs almost none of it, and a recommendation never holds a release.
