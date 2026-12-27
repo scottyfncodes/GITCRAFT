@@ -333,6 +333,8 @@ def build_lines(spec):
     if d in ("app", "site") or "art" in parts:
         L.append("Craft floor (ui-design skill, references/craft.md): one type scale, one spacing scale, touch targets ≥ 44 px, safe areas, visible focus, "
                  "reduced-motion respected, no layout shift on load. Look at it at iPhone and desktop size before submitting.")
+        L.append("A chart, gesture, agent view or shader that is slow to build well by hand may come from an outside source, restyled to this direction: "
+                 "references/resources.md in the same skill says which fits the stack, its cost on a phone and its licence. Optional.")
     return L
 
 

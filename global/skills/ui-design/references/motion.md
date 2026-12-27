@@ -36,6 +36,9 @@ One memorable moment per product beats an entrance animation on every section. N
   Set transforms on the moving element, not through a CSS variable on its parent. Keep blur under ~20 px (Safari).
 - Stagger lists by 30–60 ms, capped so the last item lands within ~400 ms.
 
+Ready recipes for common state changes (dialog, sheet, tabs, copy, toast, number) in plain CSS: transitions.dev, through `resources.md`.
+Take one when it fits, with this project's durations and curves.
+
 ## Always
 
 - `@media (prefers-reduced-motion: reduce)`: replace movement with a short fade or nothing; keep the state change visible.
