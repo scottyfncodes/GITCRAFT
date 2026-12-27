@@ -77,7 +77,7 @@ check "runtime installed in ~/.gitcraft/runtime from the setup clone, not from t
 check "nothing in the user config points at the GITCRAFT checkout" '! grep -qs "$repo" "$HOME/.claude.json" "$HOME/.claude/CLAUDE.md"'
 check "global instructions added and the user's own CLAUDE.md text kept" \
   'grep -q "GITCRAFT:BEGIN" "$HOME/.claude/CLAUDE.md" && grep -q "Always use tabs in Makefiles" "$HOME/.claude/CLAUDE.md"'
-check "gitcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" ]]'
+check "gitcraft skill installed at user level, with its Sculta guide" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" && -f "$HOME/.claude/skills/gitcraft/references/sculta.md" ]]'
 check "playcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/playcraft/SKILL.md" ]]'
 check "pixelcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/pixelcraft/SKILL.md" ]]'
 check "ui-design skill installed at user level, with its phase references and the directions page builder" \

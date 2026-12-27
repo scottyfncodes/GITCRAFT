@@ -81,6 +81,8 @@ Project isolation:
 forgecraft lists only its status tool, run `~/.gitcraft/runtime/scripts/install-3d.sh`
 (Blender, a few minutes) and carry on when their tools appear; add `meshroom` or
 `ai weights` only when the task needs photogrammetry or image-to-3D.
+A one-off hard-surface model (vehicle, machine, building, prop) needs no install: use Sculta
+(the `gitcraft` skill, `references/sculta.md`).
 
 If a `*craft` tool is missing, run `~/.gitcraft/runtime/scripts/doctor.sh`, then
 `/mcp`; if it isn't installed at all, run the setup script
