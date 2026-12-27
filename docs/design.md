@@ -9,13 +9,14 @@ and an advisory PIXELCRAFT check instead of installing third-party design skills
 |---|---|---|
 | Explore: in a production (plan v3) it is the visual stage: the style pick (6–8 atlas looks as this product's scene), then the design pick (three designs of the real first screen); outside a production, 2–3 directions side by side | `production/visual.py` (docs/visual-direction.md); the style atlas (`production/kit/atlas`); `ui-design` `references/explore.md`, `scripts/directions.py` | in every production that builds or reshapes a product; otherwise when there is no direction to follow |
 | Build: tokens, type with a voice, layout, Mobile Safari rules, states, browser surfaces, refuse-by-default list | `references/craft.md`; motion in `references/motion.md`; games in `references/games.md` | only the phase's file |
+| Build, only when a part is slow to get right by hand: a chart, a gesture, an agent view, a shader, a polished state change | `references/resources.md`: which of seven outside sources fits, its cost and licence, how to make it belong | when a screen needs one |
 | Audit: the rendered app, measured | PIXELCRAFT (`pixelcraft_audit`), plus its **generic design tells** (advisory, unscored, `docs/pixelcraft.md`) | when run |
 | Refine: fix what was measured or seen, verify, stop | `ui-design` §5 + `pixelcraft_verify` | — |
 | Taste judgement against the vision | Creative Review: automatic in a production with an art direction (the shot list against the chosen frame; gaps become work orders, ≤ 2 rounds), and on request (`production_creative`) | — |
 
 The skill is installed globally like the other GITCRAFT skills (`global/skills/ui-design/` → `~/.claude/skills/ui-design/`
 by `scripts/install-global.sh`), so it works in every project. Always-loaded cost: its one-line description and a
-six-line paragraph in the global instructions. Its SKILL.md (~80 lines) loads only when design work starts; each
+six-line paragraph in the global instructions. Its SKILL.md (under 90 lines) loads only when design work starts; each
 reference loads only for its phase.
 
 ### Precedence
@@ -53,6 +54,29 @@ Stars and last push are from GitHub search at the time of review.
 | **Awwwards MCP** (INSANE0777) | MCP server that searches Awwwards, captures and "recreates any site section by section" | MIT · ~530★ · active | 109 MB repo, Playwright + ffmpeg; needs network (blocked in GITCRAFT's sandbox); its own docs limit use to "personal, non-commercial inspiration" | **Reject.** Recreating award sites conflicts with originality and with each project's identity; terms of use and network needs rule it out for production |
 
 No candidate is installed, so there are no new dependencies, services, permissions, hooks or recurring costs.
+
+## Outside sources of parts (December 2026)
+
+The guide the agent uses is `global/skills/ui-design/references/resources.md` (choice, cost, licence, adaptation). This is why it says what it says.
+
+| Source | What it is | Decision |
+|---|---|---|
+| **transitions.dev** | 66 transition recipes (51 free) as markdown, CSS without packages, any stack | **Use recipes one at a time.** Its library may not be redistributed, so none is bundled here or in a starter |
+| **uiarc.dev (Arc)** | 124 React components and 15 blocks, MIT, CSS modules | **Use single items**, first choice for charts in React without Tailwind. Map the variables an item reads; skip its foundation and skill |
+| **boardui.com** | 90 free registry items, MIT, React + Tailwind v4 + React Aria | **Use single items for dense desk tools** already on that stack. `init` is refused in a project with an identity: it writes BoardUI-first design rules into the project |
+| **bencho.dev** | 44 free blocks and 30 synthesised sounds, MIT | **Use single gestures**, wired up: they are written as demos |
+| **affectui.com** | 339 items for AI products, 75 free, MIT, one file each | **Use free items** for tool calls and approvals. Reviewed from its documentation and registry index only; its components were not installed or measured |
+| **horizonx.so** | Shader and texture editor by subscription; five free Drops | **Use a Drop when the effect means something.** Its editor, exports and MCP need a paid plan |
+| **grainient.supply** | Packs of gradient images, mostly paid; no repository, skill or MCP | **Last resort.** GITCRAFT makes gradients and grain in the project's palette; a person downloads a Freebie if the direction calls for it |
+
+No package, MCP server or third-party skill is installed, nothing is bought, and no gate or score was added.
+
+**Practical work behind it.** (1) GITCRAFT's own `/apis/` page, which has no framework: transitions.dev recipes for the copy button, the dialog (a sheet
+on phones) and the compare tray, in the page's existing look, with no package. (2) A kiln controller built for this and kept out of the repository: a
+HorizonX fire that grows with the temperature, an Arc chart of kiln against plan, a Bencho slide to start the firing. It passed at 390, 1280
+and 320 px with reduced motion, by pointer and by keyboard, after the fixes that are now §3 of the guide: no callback and no keyboard path
+in the slider, two copies of one motion library (120 KB against 75), a chart that drew missing readings as zero, 32 px toggles, and a licence notice
+the bundler had removed. Costs in the guide are gzip sizes of real builds, without React.
 
 ## Activation
 

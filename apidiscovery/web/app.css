@@ -152,6 +152,17 @@ dialog::backdrop { background: rgba(2,10,22,.72); }
 .guide section { display: grid; gap: 6px; }
 .guide p { font-size: 15px; max-width: 78ch; }
 .codehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.copy .cicon { position: relative; width: 16px; height: 16px; flex: none; }
+.copy .cicon::before, .copy .cicon::after { content: ""; position: absolute; inset: 0; background: currentColor; }
+.copy .cicon::before { -webkit-mask: var(--i-copy) center / contain no-repeat; mask: var(--i-copy) center / contain no-repeat; }
+.copy .cicon::after { -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+.copy { --i-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.75' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8.5' height='8.5' rx='2'/%3E%3Cpath d='M10.5 5.5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4.5a2 2 0 0 0 2 2h1.5'/%3E%3C/svg%3E");
+  --i-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E"); }
+.clabel { display: grid; justify-items: start; }
+.clabel > span { grid-area: 1 / 1; }
+.copy[data-state=idle] .cicon::after, .copy:not([data-state=idle]) .cicon::before,
+.copy:not([data-state=idle]) .clabel > :nth-child(1), .copy:not([data-state=copied]) .clabel > :nth-child(2), .copy:not([data-state=selected]) .clabel > :nth-child(3) { opacity: 0; }
+.copy[data-state=copied] { border-color: var(--teal); color: var(--aqua); }
 pre { margin: 0; background: #051427; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-wrap: normal; -webkit-overflow-scrolling: touch; }
 
 .cmp { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -183,3 +194,26 @@ pre { margin: 0; background: #051427; border: 1px solid var(--line); border-radi
   .tray { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Motion says what opened, where from, and that a press worked. Copy, dialog and sheet are adapted from the transitions.dev recipes
+   (Jakub Antalik; free for use inside a product, not for redistribution as a library). Browsers without @starting-style just open. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --out: cubic-bezier(.22, 1, .36, 1); }
+  .copy .cicon::before, .copy .cicon::after, .clabel > span { transition: opacity .2s var(--out), transform .2s var(--out), filter .2s var(--out); }
+  .copy[data-state=idle] .cicon::after, .copy:not([data-state=idle]) .cicon::before { transform: scale(.4); filter: blur(3px); }
+  .copy:not([data-state=idle]) .clabel > :nth-child(1), .copy:not([data-state=copied]) .clabel > :nth-child(2), .copy:not([data-state=selected]) .clabel > :nth-child(3) { filter: blur(2px); }
+
+  dialog { opacity: 0; transform: scale(.97); transition: opacity .15s var(--out), transform .15s var(--out), overlay .15s allow-discrete, display .15s allow-discrete; }
+  dialog::backdrop { opacity: 0; transition: opacity .15s ease-out, overlay .15s allow-discrete, display .15s allow-discrete; }
+  dialog[open] { opacity: 1; transform: none; transition-duration: .25s; }
+  dialog[open]::backdrop { opacity: 1; transition-duration: .25s; }
+  @starting-style { dialog[open] { opacity: 0; transform: scale(.97); } dialog[open]::backdrop { opacity: 0; } }
+
+  .tray { transition: opacity .22s var(--out), transform .22s var(--out); }
+  @starting-style { .tray:not([hidden]) { opacity: 0; transform: translateY(16px); } }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {   /* full screen on a phone: a sheet from the bottom edge, not a scaling page */
+  dialog { opacity: 1; transform: translateY(100%); transition-duration: .22s; }
+  dialog[open] { transition-duration: .32s; }
+  @starting-style { dialog[open] { opacity: 1; transform: translateY(100%); } }
+}

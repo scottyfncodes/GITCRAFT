@@ -58,6 +58,16 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log(JSON.str
   await p.locator('article.api .btn.primary').first().tap(); await p.waitForSelector('.crit');
   out.detail = Object.assign(await metrics(p), { text: await p.locator('#dlgBody').innerText(), code: await p.locator('#dlgBody pre').innerText(),
     preScrolls: await p.evaluate(() => { const e = document.querySelector('#dlgBody pre'); return e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== 'visible'; }) });
+  // copying: once allowed, once refused by the browser; the button keeps its width and the result is announced
+  const copy = p.locator('#dlgBody .copy'), width = () => copy.evaluate((e) => e.offsetWidth), idle = await width();
+  for (const how of ['copied', 'selected']) {
+    await p.evaluate((ok) => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { if (!ok) throw new Error('refused'); window.__copied = t; } } }), how === 'copied');
+    await copy.tap(); await p.waitForFunction((s) => document.querySelector('#dlgBody .copy').dataset.state === s, how, { timeout: 5000 }).catch(() => {});
+    out[how] = { state: await copy.getAttribute('data-state'), sameWidth: (await width()) === idle, said: await p.locator('#dlgBody .copywrap [role=status]').innerText(),
+      text: await p.evaluate((ok) => (ok ? window.__copied : String(getSelection())), how === 'copied') };
+    await p.waitForFunction(() => document.querySelector('#dlgBody .copy').dataset.state === 'idle', null, { timeout: 8000 }).catch(() => {});
+  }
+  out.selected.back = await copy.getAttribute('data-state');
   await p.locator('#dlgClose').tap();
 
   // 4. empty and no-match states, filters

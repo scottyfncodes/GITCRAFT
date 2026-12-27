@@ -379,6 +379,9 @@ else:
     check("11 · inspect: what is known, the unknowns, and the integration guide with a copyable example that scrolls inside its box",
           all(x.lower() in B["detail"]["text"].lower() for x in ("What is known", "Strengths", "Cautions", "Unknown", "Integration guide", "Environment variables", "Rate limits", "Caching", "Security", "Official documentation", "Copy example"))
           and "AbortSignal.timeout" in B["detail"]["code"] and B["detail"]["preScrolls"], B["detail"]["text"][:300])
+    check("11 · copy: the button keeps its width, says and announces what happened, and selects the code when the browser refuses to copy",
+          B["copied"]["state"] == "copied" and B["copied"]["text"] == B["detail"]["code"] and "copied" in B["copied"]["said"] and B["selected"]["state"] == "selected" and B["selected"]["text"].strip() == B["detail"]["code"].strip()
+          and "selected" in B["selected"]["said"] and B["copied"]["sameWidth"] and B["selected"]["sameWidth"] and B["selected"]["back"] == "idle", {k: dict(B[k], text=B[k]["text"][:40]) for k in ("copied", "selected")})
     check("11 · no match: a clear empty state with a way forward, and the categories to browse", B["nomatch"]["cards"] == 0 and "Nothing in the catalogue matches" in B["nomatch"]["text"] and "browse a category" in B["nomatch"]["text"], B["nomatch"])
     check("11 · filters apply at once and show how many are on", B["filtered"]["auths"] and set(B["filtered"]["auths"]) == {"API key"} and B["filtered"]["count"] == "2 on" and "auth=apiKey" in B["filtered"]["url"], B["filtered"])
     check("11 · a shared link restores the need, the filters, the platform and the language", B["restored"]["q"] == "currency" and B["restored"]["auth"] == "none" and B["restored"]["cors"] and B["restored"]["lang"] == "python"
