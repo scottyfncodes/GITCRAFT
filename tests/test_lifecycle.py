@@ -9,7 +9,7 @@ blueprint; material vs non-material revisions (pause, approve, preserved work); 
 codec, icon inspection, concept and master validation, derivatives and verification; attribution and the
 proportionate standards; and a real app production that goes concepts → a person's choice → master → icon set →
 build with attribution → qa.icons / qa.attribution / qa.standards → release."""
-import json, os, shutil, sys, tempfile
+import json, os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
 ws = os.path.realpath(tempfile.mkdtemp(prefix="gitcraft-lifecycle-"))
@@ -52,6 +52,11 @@ check("profile: personal / public / sensitive from what the idea says", standard
       and standards.profile_for("a marketplace with user accounts and sign in", "app")[0] == "public"
       and standards.profile_for("a clinic app that stores patient health records and payments", "app")[0] == "sensitive"
       and standards.profile_for("a portfolio website", "site")[0] == "public")
+_order = {p: standards.instructions(p, "app")[0].lower() for p in standards.PROFILES}
+check("the build order stays proportionate: business requirements never reach a personal app or game",
+      not re.search(r"auth|rate.limit|webhook|loading|delete|lockfile", _order["personal"])
+      and "that record" in _order["public"] and "webhook" not in _order["public"]
+      and all(w in _order["sensitive"] for w in ("webhook", "delete it", "another's data")))
 sp = intake.parse("Build a mobile-first habit tracker web app for my family")
 check("intake: web apps require an icon and the attribution, with criteria for both and the standard",
       sp["icon"]["required"] and sp["attribution"]["required"] and {"app_icon", "attribution", "engineering_standards"} <= {c["id"] for c in sp["acceptance"]})

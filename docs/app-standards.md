@@ -93,8 +93,8 @@ shows the reason and lets the person change it:
 | Profile | When | Adds |
 |---|---|---|
 | `personal` | a private tool or game for a few people (the default for apps and games) | the basics only: no accounts, servers or paid services unless the blueprint says so |
-| `public` | anyone can open it, or it has accounts (the default for sites) | input validation, a visible error path, pinned dependencies, no wildcard CORS |
-| `sensitive` | payments, health, financial or personal data | auth on every server route, rate limits, no tokens or personal data in `localStorage`, separate environments |
+| `public` | anyone can open it, or it has accounts (the default for sites) | input validation, loading / empty / error states, pinned dependencies, no wildcard CORS; with accounts, record-level access checks |
+| `sensitive` | payments, health, financial or personal data | auth on every server route, rate limits, no tokens or personal data in `localStorage`, separate environments, data deletion, verified payment webhooks |
 
 `qa.standards` measures each check from the project's files and reports one of these results:
 - `ok` or `failed`: measured;
@@ -124,6 +124,36 @@ Only checks the profile requires can fail the gate.
 
 Mobile usability and accessibility are measured in the rendered app by PIXELCRAFT (axe-core, touch targets, safe areas).
 Load and frame rate are measured by TestCraft. `qa.standards` doesn't repeat them.
+
+### Production readiness, by what the project does
+
+What the file checks above cannot measure. This is guidance for the agent that builds and ships, not another gate: it
+adds no check, score or approval. Find the rows that are true of the project and skip the rest. The profile is the
+starting point, but what the project does decides: a "personal" app that takes payments follows the payments row.
+
+| Only if the project… | Fix before release | Recommended (say so, then ship) |
+|---|---|---|
+| exists at all, a standalone game included | the main path works on a phone and a desktop; a failure shows a message; no private key in the browser bundle (every `VITE_` / `NEXT_PUBLIC_` value is public) | a test for logic that broke before |
+| has runtime dependencies | a known critical or high vulnerability the app can actually reach, when a fixed version exists (`npm audit --omit=dev` or the ecosystem's equivalent) | the other advisories; development-only ones can wait |
+| waits for a network or an API | loading, empty and error states; a time limit on each call, so a dead service never hangs the screen | caching what rarely changes; retrying reads |
+| keeps shared data on a server | server-side validation; parameterised SQL; lists that can grow are paged; a migration that drops or rewrites data has a restore point first | indexes for the real queries; an automatic backup; error logs someone can find |
+| has accounts | an established auth provider, never home-made password storage; every route checks the caller may touch *that record*; session cookies `HttpOnly`, `Secure`, `SameSite` | rate-limited sign-in; security headers (CSP, `frame-ancestors`) |
+| holds sensitive or customer data | everything the two rows above list, recommendations included; a restore that was tried once; an alert that reaches a person when it breaks; no personal data in logs, URLs or analytics; a plain privacy notice; a way to delete one's data; a test that one person cannot read another's | an audit trail of who changed what; a data export |
+| takes payments | the provider's hosted checkout or card fields (card numbers never reach the app's code or server); webhook signatures verified, and the same event twice charges or delivers once; the price is decided on the server | a test-mode purchase, refund included, before each payment change |
+
+**How to read it**
+- **A blocker is confirmed, not suspected.** Fix it in the same work. If it cannot be fixed, name it to the person as a
+  known problem. Something that could not be checked is *unverified*, never a failure ([release-verification.md](release-verification.md)).
+- **A recommendation never holds a release.** One line in the final report is enough; never build it unasked if it adds
+  a service, a cost or a vendor.
+- **Not applicable is an answer, and needs no paperwork.** A standalone browser game stops after the rows that are true
+  of it, usually the first two: no accounts, backups, monitoring, privacy notice, rate limits or security headers.
+- **Use what the host already provides** (TLS, encryption at rest, backups, logs, deployment history) and check that it is on
+  for this plan. Never build a second one.
+- **Law and compliance are the person's call.** When data suggests GDPR, HIPAA, PCI or children's privacy, say which and
+  why, once. Never state that a project complies.
+
+Rolling back a bad release: the `produce` skill's `references/shipping.md`.
 
 **How code is written.** The profiles above set what a project must contain. How every change is written, in every
 project, is the engineering standard in the global instructions (`global/CLAUDE.md`, installed into
