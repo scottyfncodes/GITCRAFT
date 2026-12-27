@@ -111,6 +111,10 @@ Every ForgeCraft request is a job with these stages. Each stage is recorded with
 
 Routes are tried in that order; the first whose condition matches decides. On a machine with no GPU and no Hugging Face access, a free-form brief therefore ends at a MeshCraft template or Blockbench, and an image request ends **blocked**.
 
+**Outside the router: Sculta.** For a one-off hard-surface object, Claude can write the model as a text file and build it with
+Sculta through `npx`, with no Blender. It is a documented option, not a backend: nothing routes to it, and it has no jobs or
+library records. When to use it and how: [the Sculta guide](../global/skills/gitcraft/references/sculta.md).
+
 ## 5. The interface
 
 `forgecraft/ui/` reads the unified library and job store:

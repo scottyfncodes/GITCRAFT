@@ -34,6 +34,7 @@ library. They have no network.
 | Animated titles, motion graphics, lower thirds | effectcraft | filmcraft |
 | 3D asset from a brief (props, characters, ships, islands, scenes) | forgecraft `route` → `generate` | meshcraft (templates, profiles), filmcraft/designcraft (showcase) |
 | Precise 3D build with a project palette and engine profile | meshcraft `run_pipeline` | forgecraft `library_export` |
+| One-off hard-surface 3D object (vehicle, machine, building, sign, prop) no template makes | Sculta through `npx`, nothing to install: `references/sculta.md` in this skill | meshcraft (when it needs a rig, sockets or baked textures) |
 | Sound effects, ambience loops, adaptive music + MIDI, voice lines, loudness, loops, OGG/MP3 | studiocraft `audiocraft_*` | cinematiccraft (trailer music bed) |
 | Rig a character, procedural clips, retarget Mixamo/BVH, mocap from video or a photo, physics, sprite sheets | studiocraft `animcraft_*` | meshcraft/forgecraft (the model), testcraft (playback) |
 | Terrain/islands, heightmaps + splatmaps, scatter, caves, skyboxes, ocean normals; CC0 HDRIs and models (`worldcraft_hdri`, `worldcraft_fetch_model`: Poly Haven) | studiocraft `worldcraft_*` | materialcraft (ground textures), cinematiccraft (flyover) |
@@ -94,7 +95,8 @@ Every hand-off's SHA-256 is logged in `~/.gitcraft/logs/audit.jsonl`.
   `~/.gitcraft/runtime/scripts/install-3d.sh` (Blender, a few minutes): their
   tools appear in the running session. Add `meshroom` (photogrammetry) or
   `ai weights` (TripoSR) only when the task needs them.
-- A 3D job `blocked` means no installed tool can honour it: report the reason
+- A 3D job `blocked` means no installed tool can honour it: if it is a hard-surface
+  object, model it with Sculta (`references/sculta.md`); otherwise report the reason
   and alternatives. Never substitute a 2D image for a 3D model.
 - A studiocraft action `blocked` names the missing runtime and its install
   command (e.g. Blender for animcraft); report it rather than improvising.

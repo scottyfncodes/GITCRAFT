@@ -77,7 +77,7 @@ check "runtime installed in ~/.gitcraft/runtime from the setup clone, not from t
 check "nothing in the user config points at the GITCRAFT checkout" '! grep -qs "$repo" "$HOME/.claude.json" "$HOME/.claude/CLAUDE.md"'
 check "global instructions added and the user's own CLAUDE.md text kept" \
   'grep -q "GITCRAFT:BEGIN" "$HOME/.claude/CLAUDE.md" && grep -q "Always use tabs in Makefiles" "$HOME/.claude/CLAUDE.md"'
-check "gitcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" ]]'
+check "gitcraft skill installed at user level, with its Sculta guide" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" && -f "$HOME/.claude/skills/gitcraft/references/sculta.md" ]]'
 check "playcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/playcraft/SKILL.md" ]]'
 check "pixelcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/pixelcraft/SKILL.md" ]]'
 check "ui-design skill installed at user level, with its phase references and the directions page builder" \
@@ -104,6 +104,8 @@ fi
 
 # --- 3. from the other project
 if command -v claude >/dev/null; then
+  # newer CLIs only health-check servers in a folder the person has trusted: trust the test's own project, as they would
+  python3 -c 'import json,sys; f,p=sys.argv[1:]; d=json.load(open(f)); d.setdefault("projects",{}).setdefault(p,{})["hasTrustDialogAccepted"]=True; json.dump(d,open(f,"w"),indent=2)' "$HOME/.claude.json" "$proj"
   (cd "$proj" && timeout 300 claude mcp list) > "$work/mcp-list.out" 2>&1
   n=$(grep -cE '^(photocraft|vectorcraft|designcraft|pdfcraft|lightcraft|filmcraft|effectcraft|meshcraft|forgecraft|studiocraft):.*/\.gitcraft/runtime/scripts/mcp\.sh .*Connected' "$work/mcp-list.out")
   check "claude mcp list in the other project: 10/10 GITCRAFT servers Connected from the runtime ($n)" '[[ $n -eq 10 ]]'
