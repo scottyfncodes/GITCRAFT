@@ -3,7 +3,7 @@
 repository setting behind it. GitHub is a local fixture; nothing here contacts it or merges anything.
 
     python3 tests/test_merge_gate.py"""
-import os, re, sys, urllib.error
+import base64, os, re, sys, time, urllib.error
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
 from production import mergegate
@@ -22,7 +22,10 @@ GREEN = [CR("test"), CR("test (hardware GPU)", id=2), CR("test (live site)", con
 
 class GitHub:
     """One open pull request (#7) on main; #6 was the last one merged, and ran test, the GPU job and the live-site job."""
-    def __init__(self, runs=None, statuses=None, pr=None, fail=None, previous=("test", "test (hardware GPU)", "test (live site)")):
+    def __init__(self, runs=None, statuses=None, pr=None, fail=None, previous=("test", "test (hardware GPU)", "test (live site)"),
+                 build=None, started=(1,), age=3600):
+        # build: the text of a second workflow, build.yml, which ran on #6 (None: there is none; "" : this pull request deletes it)
+        self.build, self.started, self.age = build, started, age
         self.runs = GREEN if runs is None else runs
         self.statuses = [{"context": "Vercel", "state": "success"}] if statuses is None else statuses
         self.pr = {"number": 7, "state": "open", "draft": False, "merged": False, "mergeable": True, "title": "Fix", "head": {"sha": HEAD}, "base": {"ref": "main"}, **(pr or {})}
@@ -30,6 +33,7 @@ class GitHub:
 
     def fetch(self, path, token=None):
         if self.fail == "network": raise OSError("no route")
+        self.pr["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - self.age))
         if self.fail == "404": raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
         if path == f"/repos/{SLUG}/pulls/7": return self.pr
         if path.startswith(f"/repos/{SLUG}/pulls?state=closed"):
@@ -37,7 +41,13 @@ class GitHub:
                     {"number": 6, "merged_at": "2026-01-01T00:00:00Z", "head": {"sha": PREV}}] if self.previous is not None else []
         if path.startswith(f"/repos/{SLUG}/commits/{HEAD}/check-runs"): return {"check_runs": self.runs if path.endswith("page=1") else []}
         if path == f"/repos/{SLUG}/commits/{HEAD}/status": return {"statuses": self.statuses}
-        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={PREV}&event=pull_request"): return {"workflow_runs": [{"id": 70}]}
+        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={PREV}&event=pull_request"): 
+            return {"workflow_runs": [{"id": 70, "workflow_id": 1, "path": ".github/workflows/tests.yml"}]
+                    + ([{"id": 71, "workflow_id": 2, "path": ".github/workflows/build.yml"}] if self.build is not None else [])}
+        if path.startswith(f"/repos/{SLUG}/actions/runs/71/jobs"): return {"jobs": [{"name": "photocraft"}, {"name": "release gate"}]}
+        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={HEAD}&per_page"): return {"workflow_runs": [{"id": 80 + w, "workflow_id": w} for w in self.started]}
+        text = {"tests": "on: [push, pull_request]\njobs: {}\n", "build": self.build}.get(path.split("/")[-1].split(".yml?ref=" + HEAD)[0])
+        if text: return {"content": base64.encodebytes(text.encode()).decode()}
         if path.startswith(f"/repos/{SLUG}/actions/runs/70/jobs"): return {"jobs": [{"name": n} for n in self.previous]}
         raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
 
@@ -110,6 +120,28 @@ g, gh = gate(runs=[CR("test", conclusion="failure"), GREEN[1], GREEN[2]], remove
 check("--removed is not an override: a check that ran and failed still refuses", not g["ok"] and not gh.merges, g)
 g, gh = gate(previous=None, runs=[CR("test")])
 check("a repository's first pull request has nothing to compare with: its own checks decide", g["merged"], g)
+
+# GITCRAFT #109: the last merged pull request triggered a path-filtered workflow that this one does not
+PATHS = 'on:\n  push:\n    branches: [main]\n  pull_request:   # never publishes\n    # what it builds\n    paths: ["scripts/**"]\npermissions: {}\njobs: {}\n'
+OPEN = 'on:\n  push:\n    paths: ["scripts/**"]\n  pull_request:\n    branches: [main]\n  workflow_dispatch:\njobs: {}\n'
+TYPES = "on:\n  pull_request:\n    types: [labeled]\njobs: {}\n"
+g, gh = gate(build=PATHS)
+check("a workflow whose path filter leaves this pull request out is not waited for, and is listed",
+      g["merged"] and g["expected"]["not_triggered"] == ["photocraft", "release gate"] and "photocraft" not in g["expected"]["checks"], g)
+check("nor one that runs only on a label, nor one this pull request deletes or stops running on pull requests",
+      all(gate(build=b)[0]["merged"] for b in (TYPES, "", "on:\n  workflow_dispatch:\njobs: {}\n")))
+g, gh = gate(build=PATHS, age=5)
+check("just pushed: GitHub may still be starting it, so the gate waits", not g["ok"] and g["waiting"] and not gh.merges and "photocraft" in " ".join(g["why"]), g)
+g, gh = gate(build=PATHS, started=(1, 2), runs=GREEN + [CR("photocraft", id=4)])
+check("once it has started here, every job it ran before is required", not g["ok"] and g["waiting"] and not gh.merges and "release gate" in " ".join(g["why"]), g)
+g, gh = gate(build=PATHS, started=(1, 2), runs=GREEN + [CR("photocraft", conclusion="failure", id=4)])
+check("and one that fails here refuses for good", not g["ok"] and not g["waiting"] and not gh.merges, g)
+g, gh = gate(build=OPEN)
+check("a workflow with no filter on pull requests always applies: its absence still blocks", not g["ok"] and not gh.merges and "photocraft" in " ".join(g["why"]), g)
+g, gh = gate(runs=[], started=())
+check("so does every check of a [skip ci] commit, even beside a green deployment", not g["ok"] and not gh.merges and "test" in g["expected"]["checks"], g)
+g, gh = gate(build="", removed=["photocraft"])
+check("--removed may still name a check whose workflow is gone", g["merged"], g)
 
 # GitHub has the last word on the pinned commit
 gh = GitHub(); moved = lambda path, body: (False, {"message": "Head branch was modified. Review and try the merge again."})
