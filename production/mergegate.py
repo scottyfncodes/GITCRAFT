@@ -8,9 +8,11 @@ needed or asked for. The gate reads GitHub's own record of the pull request's he
 
   * the pull request is open, not a draft, and has no conflict with its base;
   * GitHub has at least one check on the head commit, none failed, and none is still running;
-  * every check that ran on the last pull request merged into the same base is on this one too (so a hardware GPU job,
-    or any other slow or separately hosted check, cannot be skipped by merging before it reports). A check this pull
-    request deliberately removes is named with --removed, and the result says so.
+  * every check that ran on the last pull request merged into the same base, and applies to this one, has reported here
+    too (so a hardware GPU job, or any other slow or separately hosted check, cannot be skipped by merging before it
+    reports). A check applies when its workflow started on this pull request, or has no path or type filter that could
+    explain why it did not. A workflow whose filter left this pull request out is listed (expected.not_triggered) and
+    never waited for. A check this pull request deliberately removes is named with --removed, and the result says so.
 
 --merge merges through GitHub's API pinned to the head commit that was checked: if anything is pushed in between, GitHub
 refuses the merge. --wait polls until the checks settle (a failure ends the wait at once). Nothing here can be told to
@@ -20,8 +22,10 @@ What this is not: a control on other people. Someone with write access can still
 own interface; only repository settings stop that, and those are the owner's choice, never a prerequisite. That case is
 caught after the fact: the default branch's own checks fail, and verify-live refuses to record the release.
 """
-import json, os, re, shutil, subprocess, time, urllib.error, urllib.request
+import base64, calendar, json, os, re, shutil, subprocess, time, urllib.error, urllib.request
 from . import approvals
+
+SETTLE = 120   # seconds after the pull request's last change by which GitHub has started every workflow it is going to start
 
 
 def _slug(project):
@@ -51,10 +55,12 @@ def check(project, number, fetch=None, removed=()):
         if c["pending"]: soft.append("checks still running: " + ", ".join(c["pending"][:10]))
         if not c["names"]: soft.append("GitHub has no check on the head commit yet")
         want = _expected(slug, out["base"], int(number), fetch)
-        out["expected"] = want
+        previous = want["checks"]
+        if set(previous) - set(c["names"]) - set(removed or ()): want = _applicable(slug, pr, want, fetch)
+        out["expected"] = {k: v for k, v in want.items() if k != "workflows"}
         missing = sorted(set(want["checks"]) - set(c["names"]) - set(removed or ()))
         if missing: soft.append(f"not reported yet: {', '.join(missing)} (ran on #{want['from']}, the last pull request merged into {out['base']})")
-        unknown = sorted(set(removed or ()) - set(want["checks"]))
+        unknown = sorted(set(removed or ()) - set(previous))
         if unknown: hard.append("--removed names a check the last merged pull request did not have: " + ", ".join(unknown))
     except urllib.error.HTTPError as e:
         out["why"].append(f"GitHub answered {e.code}" + (" (a private repository needs GITHUB_TOKEN)" if e.code in (401, 403, 404) else "")); return out
@@ -67,16 +73,44 @@ def check(project, number, fetch=None, removed=()):
 
 
 def _expected(slug, base, number, fetch):
-    """{from, checks}: the jobs GitHub ran for the last pull request merged into this base (its pull_request workflow runs:
+    """{from, checks, workflows: {id: {path, jobs}}}: the jobs GitHub ran for the last pull request merged into this base (its pull_request workflow runs:
     a job that ran on that commit for another reason, such as a push to its branch, is not something a pull request owes).
     Commit statuses are left out: hosts name them per deployment, and their failure is caught on this pull request's own head."""
     for pr in fetch(f"/repos/{slug}/pulls?state=closed&base={base}&sort=updated&direction=desc&per_page=30") or []:
         if pr.get("merged_at") and pr.get("number") != number:
-            names = set()
+            flows = {}
             for run in fetch(f"/repos/{slug}/actions/runs?head_sha={pr['head']['sha']}&event=pull_request&per_page=100").get("workflow_runs") or []:
-                for job in fetch(f"/repos/{slug}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs") or []: names.add(job.get("name"))
-            return {"from": pr["number"], "checks": sorted(names)}
-    return {"from": None, "checks": []}
+                w = flows.setdefault(run.get("workflow_id"), {"path": str(run.get("path") or "").split("@")[0], "jobs": set()})
+                for job in fetch(f"/repos/{slug}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs") or []: w["jobs"].add(job.get("name"))
+            return {"from": pr["number"], "checks": sorted(set().union(*(w["jobs"] for w in flows.values()))), "workflows": flows}
+    return {"from": None, "checks": [], "workflows": {}}
+
+
+def _applicable(slug, pr, want, fetch):
+    """`want` without the checks of workflows this pull request does not trigger, which are listed as not_triggered."""
+    head = pr["head"]["sha"]
+    # any event: a workflow file this pull request broke is reported as a failed run with no jobs, and still counts as started
+    started = {r.get("workflow_id") for r in fetch(f"/repos/{slug}/actions/runs?head_sha={head}&per_page=100").get("workflow_runs") or []}
+    try: settled = time.time() - calendar.timegm(time.strptime(pr.get("updated_at") or "", "%Y-%m-%dT%H:%M:%SZ")) >= SETTLE
+    except ValueError: settled = False
+    keep, out = set(), set()
+    for wid, w in want["workflows"].items():
+        (keep if wid in started or not settled or not _filtered(slug, w["path"], head, fetch) else out).update(w["jobs"])
+    return {**want, "checks": sorted(keep), "not_triggered": sorted(out - keep)}
+
+
+def _filtered(slug, path, sha, fetch):
+    """Can this workflow leave a pull request out? True when its pull_request trigger has a path or type filter, or when the
+    pull request deletes the file or the trigger. Without one it always runs, so its absence (a [skip ci] commit, an Actions
+    outage) is a missing check. A `branches` filter does not count: the base is the one it ran on before."""
+    try: text = base64.b64decode(fetch(f"/repos/{slug}/contents/{path}?ref={sha}")["content"]).decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 404: return True
+        raise
+    text = re.sub(r"(?m)(^|\s)#.*$", "", text)
+    if not re.search(r"\bpull_request\b", text): return True
+    block = re.search(r"(?m)^([ \t]*)pull_request[ \t]*:(.*(?:\n(?:\1[ \t]+.*|[ \t]*$))*)", text)
+    return bool(block and re.search(r"\b(paths|paths-ignore|types)[ \t]*:", block.group(2)))
 
 
 def _put(path, body, token=None):

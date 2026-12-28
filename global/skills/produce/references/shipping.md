@@ -2,7 +2,7 @@
 
 **Merge** only through the gate, from your shell, never a bare merge call:
 `python3 -m production merge-gate <project> <pr> --merge --wait 1800`. It reads GitHub's record of the PR's head commit and merges, pinned to that commit, only when every
-check has passed, none is running, and every check the last merged PR ran has reported. A refusal is final until the cause is fixed: there is no
+check has passed, none is running, and every check the last merged PR ran that applies to this one has reported (a workflow whose path filter leaves this PR out is not waited for). A refusal is final until the cause is fixed: there is no
 override, and `--removed <check>` is only for a check the PR itself deliberately deletes. The gate needs no repository setting: never make branch protection, a ruleset, an environment
 or a permission a prerequisite, and never hand the person a settings checklist for routine work. When a setting cannot be written, get the same protection another way.
 
