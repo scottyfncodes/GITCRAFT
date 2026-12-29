@@ -25,6 +25,7 @@ ForgeCraft and `gitcraft3d/` have **no third-party Python dependencies**.
 |---|---|---|---|
 | Blockbench | MeshCraft reads and writes the `.bbmodel` 5.0 format and imports it into Blender. The app is never run (it has no headless mode). | GPL-3.0-or-later | Unrestricted for projects and exports you author |
 | Sculta (`sculta-3d` 0.5.1) | Optional. Claude runs it through `npx` to model hard-surface objects; it is not installed, vendored or called by any GITCRAFT server. | GPL-3.0-or-later | The licence covers the program, not the models written with it. Guide: `global/skills/gitcraft/references/sculta.md` |
+| OpenGame Game Character Database | Optional. Remote MCP server (`opengame-characters`) that Claude queries for rigged characters and clips; no key, nothing installed, no GITCRAFT server calls it. | [OpenGame Game Character Database License](https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md) | Free in games, paid ones included, no credit. **No redistribution of the files, changed or not**: not in public repositories, starters or asset packs. Guide: `global/skills/gitcraft/references/opengame.md` |
 | Mixamo (Adobe) | Manual: MeshCraft prepares the upload FBX and merges downloaded clips by bone name. Nothing contacts mixamo.com. | Adobe General Terms, free with an Adobe ID | Characters and animations are royalty-free in personal, commercial and non-profit projects. Don't redistribute raw Mixamo files on their own, bulk-download, or use them to train AI models |
 
 ## Optional generators (ForgeCraft backends, opt-in installs)

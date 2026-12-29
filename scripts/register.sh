@@ -3,15 +3,19 @@
 # tools are available no matter which repo the session is working in.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/tools.sh"
+# OpenGame's character database: a remote third-party MCP server, optional and keyless (GITCRAFT_OPENGAME=0 leaves it
+# out). Added only when absent, so an entry the person edited (their own token, say) is never touched.
+# Guide: global/skills/gitcraft/references/opengame.md
+opengame_url="$([[ "${GITCRAFT_OPENGAME:-1}" != 0 ]] && echo https://characters.opengame.io/mcp)"
 
 if ! command -v claude >/dev/null || [[ "${GITCRAFT_SETUP:-}" == 1 && -z "${CLAUDE_CONFIG_DIR:-}" ]]; then
   # Setup scripts can run before the CLI is on PATH: write the user-scope
   # entries straight into ~/.claude.json (the same place `claude mcp add -s user` writes).
   # Setup (setup-env.sh, GITCRAFT_SETUP=1) always registers this way: no session is running yet, and the CLI takes
   # over a second per call, three calls per server, twice per install.
-  python3 - "$here" "$GITCRAFT_BIN" "$([[ "$GITCRAFT_MESHCRAFT" != none ]] && echo 1 || echo 0)" "$([[ "$GITCRAFT_STUDIO" != 0 ]] && echo 1 || echo 0)" "${GITCRAFT_TOOLS[@]}" "${GITCRAFT_EXTRA_TOOLS[@]}" <<'PY'
+  python3 - "$here" "$GITCRAFT_BIN" "$([[ "$GITCRAFT_MESHCRAFT" != none ]] && echo 1 || echo 0)" "$([[ "$GITCRAFT_STUDIO" != 0 ]] && echo 1 || echo 0)" "$opengame_url" "${GITCRAFT_TOOLS[@]}" "${GITCRAFT_EXTRA_TOOLS[@]}" <<'PY'
 import json, os, sys
-here, bindir, mesh_wanted, studio_wanted, tools = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1", sys.argv[5:]
+here, bindir, mesh_wanted, studio_wanted, opengame_url, tools = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1", sys.argv[5], sys.argv[6:]
 cfg_path = os.path.expanduser("~/.claude.json")
 try: cfg = json.load(open(cfg_path))
 except Exception: cfg = {}
@@ -22,6 +26,7 @@ for entry in tools:
     if ready:
         servers[name] = {"type": "stdio", "command": os.path.join(here, "mcp.sh"), "args": [name], "env": {}}
         print(f"gitcraft: registered {name} (wrote ~/.claude.json)")
+if opengame_url: servers.setdefault("opengame-characters", {"type": "http", "url": opengame_url})
 tmp = cfg_path + ".gitcraft.tmp"
 json.dump(cfg, open(tmp, "w"), indent=2); os.replace(tmp, cfg_path)
 PY
@@ -58,3 +63,5 @@ for entry in "${GITCRAFT_TOOLS[@]}" "${GITCRAFT_EXTRA_TOOLS[@]}"; do
     echo "gitcraft: couldn't register $name" >&2
   fi
 done
+# fails, harmlessly, when the entry already exists
+[[ -z "$opengame_url" ]] || ! claude mcp add -s user opengame-characters --transport http "$opengame_url" >/dev/null 2>&1 || echo "gitcraft: registered opengame-characters (optional, remote)"

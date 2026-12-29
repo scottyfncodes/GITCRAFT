@@ -35,6 +35,7 @@ library. They have no network.
 | 3D asset from a brief (props, characters, ships, islands, scenes) | forgecraft `route` → `generate` | meshcraft (templates, profiles), filmcraft/designcraft (showcase) |
 | Precise 3D build with a project palette and engine profile | meshcraft `run_pipeline` | forgecraft `library_export` |
 | One-off hard-surface 3D object (vehicle, machine, building, sign, prop) no template makes | Sculta through `npx`, nothing to install: `references/sculta.md` in this skill | meshcraft (when it needs a rig, sockets or baked textures) |
+| Rigged, animated 3D character fast, when the game has no design of its own for it (never to replace a custom character unasked) | `opengame-characters` MCP (optional, third party): `references/opengame.md` in this skill, for style match, phone-size GLB, clips and the licence | meshcraft / animcraft (own characters, retargeting) |
 | Sound effects, ambience loops, adaptive music + MIDI, voice lines, loudness, loops, OGG/MP3 | studiocraft `audiocraft_*` | cinematiccraft (trailer music bed) |
 | Rig a character, procedural clips, retarget Mixamo/BVH, mocap from video or a photo, physics, sprite sheets | studiocraft `animcraft_*` | meshcraft/forgecraft (the model), testcraft (playback) |
 | Terrain/islands, heightmaps + splatmaps, scatter, caves, skyboxes, ocean normals; CC0 HDRIs and models (`worldcraft_hdri`, `worldcraft_fetch_model`: Poly Haven) | studiocraft `worldcraft_*` | materialcraft (ground textures), cinematiccraft (flyover) |

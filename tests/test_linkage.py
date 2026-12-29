@@ -183,7 +183,7 @@ env = dict(os.environ, PATH=os.path.join(race, "bin") + ":" + os.environ["PATH"]
            GITCRAFT_HOME=os.path.join(race, "home", ".gitcraft"), GITCRAFT_BIN=os.path.join(race, "home", "bin"), GITCRAFT_MESHCRAFT="1", GITCRAFT_STUDIO="1")
 ps = [subprocess.Popen(["bash", os.path.join(REPO, "scripts", "register.sh")], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(2)]
 outs = [p.communicate(timeout=120)[0] for p in ps]
-check("register: two runs at once report no false 'couldn't register'", not any("couldn't register" in o for o in outs) and len(os.listdir(os.path.join(race, "reg"))) == 3, outs)
+check("register: two runs at once report no false 'couldn't register'", not any("couldn't register" in o for o in outs) and len(os.listdir(os.path.join(race, "reg"))) == 4, outs)   # the 3 GITCRAFT servers and opengame-characters
 
 # ---------------------------------------------------------------- PLAYCRAFT refuses to score an app (through the Studio CLI)
 py = executors.studio_python()

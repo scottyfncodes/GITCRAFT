@@ -122,9 +122,21 @@ def states(gc):
     return {k: v["state"] for k, v in json.load(open(os.path.join(gc, "status.json")))["tools"].items()}
 
 
+def opengame_ok(reg):
+    """reg: a default install's servers. Then the register script alone, opted out and over an entry with a token."""
+    def servers(name, before=None, **env):
+        home, gc = seeded_home(name); cfg = os.path.join(home, ".claude.json")
+        if before: json.dump({"mcpServers": {"opengame-characters": before}}, open(cfg, "w"))
+        run([os.path.join(SH, "register.sh")], base_env(home, GITCRAFT_SETUP="1", **env)); return json.load(open(cfg))["mcpServers"]
+    url = "https://characters.opengame.io/mcp"; mine = {"type": "http", "url": url, "headers": {"Authorization": "Bearer t"}}
+    return reg.get("opengame-characters") == {"type": "http", "url": url} and "opengame-characters" not in servers("h-og-off", GITCRAFT_OPENGAME="0") \
+        and servers("h-og-mine", mine)["opengame-characters"] == mine
+
+
 home, gc = seeded_home("h-install")
 r = run([os.path.join(SH, "install.sh")], base_env(home, GITCRAFT_STUDIO="0"))
 st = states(gc); reg = json.load(open(os.path.join(home, ".claude.json")))["mcpServers"]
+check("install.sh registers OpenGame's optional remote server; GITCRAFT_OPENGAME=0 leaves it out and an edited entry is kept", opengame_ok(reg), reg)
 check("install.sh (default): no 3D component is installed or downloaded; MeshCraft and ForgeCraft are recorded off",
       r.returncode == 0 and st.get("meshcraft") == "off" and st.get("forgecraft") == "off" and downloads() == ""
       and not os.path.exists(os.path.join(gc, "meshcraft", "venv")) and "meshcraft" not in r.stdout.replace("registered meshcraft", ""), r.stdout + r.stderr)
@@ -185,7 +197,7 @@ if "--timed" in sys.argv:
     check(f"timed: a clean default setup finishes in {secs:.1f} s (limit {limit:.0f} s)", r.returncode == 0 and secs < limit, r.stdout[-900:] + r.stderr[-400:])
     check("timed: the seven tools and the Studio core are installed and all ten servers registered",
           all(st.get(t) == "ok" for t in ("photocraft", "vectorcraft", "filmcraft", "lightcraft", "pdfcraft", "effectcraft", "designcraft", "studiocraft"))
-          and len(json.load(open(os.path.join(home, ".claude.json")))["mcpServers"]) == 10, st)
+          and sum(v.get("type") == "stdio" for v in json.load(open(os.path.join(home, ".claude.json")))["mcpServers"].values()) == 10, st)
     check("timed: no 3D component, no capability probe or report", st.get("meshcraft") == "off" and not os.path.exists(os.path.join(gc, "meshcraft", "venv"))
           and not os.path.exists(os.path.join(gc, "forgecraft", "probe.json")) and "gitcraft-3d" not in r.stdout, st)
     print(f"  setup took {secs:.1f} s; skipped: " + "; ".join(l.split("setup skipped ")[1].split(" (")[0] for l in r.stdout.splitlines() if "setup skipped" in l))
