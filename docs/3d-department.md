@@ -115,6 +115,10 @@ Routes are tried in that order; the first whose condition matches decides. On a 
 Sculta through `npx`, with no Blender. It is a documented option, not a backend: nothing routes to it, and it has no jobs or
 library records. When to use it and how: [the Sculta guide](../global/skills/gitcraft/references/sculta.md).
 
+**Outside the router: OpenGame characters.** For a ready-made rigged character with animations, Claude can search the OpenGame Game
+Character Database through its own MCP server (`opengame-characters`). Also a documented option, not a backend. When to use it,
+the phone-size recipe and the licence: [the OpenGame guide](../global/skills/gitcraft/references/opengame.md).
+
 ## 5. The interface
 
 `forgecraft/ui/` reads the unified library and job store:

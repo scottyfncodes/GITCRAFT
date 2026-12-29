@@ -30,6 +30,7 @@
 #   GITCRAFT_MESHCRAFT=later|none     3D: build Blender in the background at the first session / not registered at all
 #   GITCRAFT_STUDIO=0                 skip the Studio departments
 #   GITCRAFT_STUDIO_VOICE=0           no voice model (default: installed in the background at the first session)
+#   GITCRAFT_OPENGAME=0               leave out the optional opengame-characters server (OpenGame, remote)
 #   extra arguments go to install.sh  (e.g. --update, or tool names)
 set -uo pipefail
 repo_url="${GITCRAFT_REPO_URL:-https://github.com/scottyfncodes/GITCRAFT}"

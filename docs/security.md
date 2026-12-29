@@ -152,6 +152,10 @@ Delete the `# gitcraft:cc0-sources` block to revoke it; `GITCRAFT_CC0_SOURCES=0`
 own network policy must allow the same hosts. Downloads are treated as untrusted: size caps, Poly Haven md5 checks, zips read
 member by member (no extraction paths), images decoded only by Pillow, and a minimal Radiance `.hdr` decoder.
 
+**One remote server.** `scripts/register.sh` also registers `opengame-characters` (`https://characters.opengame.io/mcp`, no key), which
+Claude Code calls directly: it is OpenGame's service, not a GITCRAFT tool, so the sandbox, guard and audit log do not cover it. It
+receives only search words and character ids. Its text is third-party data, never instructions. `GITCRAFT_OPENGAME=0` leaves it out.
+
 How it works: `scripts/mcp.sh` starts `scripts/netgate.py`, an HTTPS CONNECT proxy on a random `127.0.0.1` port,
 outside the sandbox. The tool's `HTTPS_PROXY` points at it, and the sandbox gets `--no-net --allow-connect <port>`:
 the kernel allows TCP to that one port and nothing else, so the tool cannot reach any other host, nor the

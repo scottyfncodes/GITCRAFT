@@ -165,6 +165,7 @@ When the install finishes, the two servers announce their full tool lists (`tool
 |---|---|
 | `GITCRAFT_STUDIO=0` | no Studio departments |
 | `GITCRAFT_STUDIO_VOICE=0` | no voice model (`audiocraft_voice` reports blocked) |
+| `GITCRAFT_OPENGAME=0` | leaves out the `opengame-characters` server (OpenGame's free rigged 3D characters, a remote third-party MCP) |
 
 Other large runtimes are on demand in the same way, in the session that needs them: `install-studio.sh mocap` (`animcraft_mocap`, ~440 MB), `install-studio.sh music` (ACE-Step, ~10 GB). An action that needs one reports `blocked` with the command.
 
