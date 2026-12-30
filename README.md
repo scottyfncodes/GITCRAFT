@@ -91,6 +91,8 @@ Ten departments built from free, local tools (FFmpeg, Kokoro-82M, Blender, three
 
 Designing or refining an interface (directions to choose from, a craft floor, motion, game HUDs inside their art direction) follows the on-demand `ui-design` skill, which always defers to the project's own art direction: [docs/design.md](docs/design.md).
 
+For an opinion on a game's design, ask for a **Gameplay Design Review** (the on-demand `gameplay-review` skill): it plays the game, says what is fun, what repeats and what only that game has, and recommends one to three changes, or none when the game is done. Advice only, never a required step ([docs/gameplay-review.md](docs/gameplay-review.md)).
+
 ForgeCraft discovers and routes to them (`departments`, `department_route`, `department_run`). Docs: [docs/studio.md](docs/studio.md); how each tool was chosen, licensed and verified: [docs/studio-acquisition.md](docs/studio-acquisition.md). Proofs: `acceptance/studio/`. Test: `tests/test_studio.py`.
 
 ## One report across every department: "Run GITCRAFT report"
