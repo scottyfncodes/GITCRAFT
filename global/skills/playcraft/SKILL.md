@@ -11,6 +11,9 @@ PLAYCRAFT is a GITCRAFT Studio department: `studiocraft` tools `playcraft_discov
 and writes reports to `<repo>/gitcraft-out/playcraft/` (never into the game's source). The game is changed
 by you, in the game repo, following its conventions.
 
+Asked what the design needs rather than how it measures ("what would make this more fun?", "is it done?")? That is the optional
+`gameplay-review` skill: an opinion after playing, no score. It is never a phase of this pass.
+
 Two requests, two entry points:
 
 | Request | Do |

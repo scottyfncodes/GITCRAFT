@@ -81,6 +81,8 @@ check "gitcraft skill installed at user level, with its Sculta guide" '[[ -f "$H
 check "opengame-characters is registered as an optional remote server, with its guide" \
   'grep -q "https://characters.opengame.io/mcp" "$HOME/.claude.json" && [[ -f "$HOME/.claude/skills/gitcraft/references/opengame.md" ]]'
 check "playcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/playcraft/SKILL.md" ]]'
+check "gameplay-review skill installed at user level, and named in the global instructions" \
+  '[[ -f "$HOME/.claude/skills/gameplay-review/SKILL.md" ]] && grep -q "gameplay-review" "$HOME/.claude/CLAUDE.md"'
 check "pixelcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/pixelcraft/SKILL.md" ]]'
 check "flagship skill installed at user level, with its feedback table, and named as optional" '[[ -f "$HOME/.claude/skills/flagship/references/feedback.md" ]] && grep -q "flagship. skill (optional)" "$HOME/.claude/CLAUDE.md"'
 check "ui-design skill installed at user level, with its phase references and the directions page builder" \

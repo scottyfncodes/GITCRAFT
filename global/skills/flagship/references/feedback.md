@@ -2,7 +2,8 @@
 
 Someone says how it feels. That is evidence about the product, and not yet a fix. Go across the row: find the frame where it
 happens, confirm the cause in the code, change that, film the same seconds again. If the first cause isn't there, try the next;
-don't change both.
+don't change both. If the cause turns out to be the rules (the same choice every time, nothing at stake), that is the
+`gameplay-review` skill's question, not a look to fix.
 
 | They say | Usually means | Look for in the code | A change you can see |
 |---|---|---|---|
@@ -19,7 +20,7 @@ don't change both.
 | slow, boring to get there | nothing changes on the way | constant speed, constant view | something new to see or decide by the middle, or a shorter route (never filler) |
 | pointless, "why bother?" | reward is only a number | `score += n` and nothing else | the world changes where the player can see it, and stays changed |
 | unfair | the warning isn't seen in time | hazard on screen for less than a reaction; hidden by a thumb | show it earlier and higher; make the safe side obvious |
-| samey | the same beat repeats | one spawn table, one tempo | a quiet beat and a loud one, one rule that changes |
+| samey to look at | the same view repeats | one light, one layout, one tempo of events | a quiet stretch and a loud one, a place that breaks the pattern |
 | messy, doesn't match | styles from different places | mixed outlines, scales, shading models, icon weights | choose the best one already there and bring the rest to it |
 | too dark, too much | the effect hides the thing | bloom, vignette or fog on the subject | take the effect off the subject, leave it round the edges |
 

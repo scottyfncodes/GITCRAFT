@@ -1,13 +1,13 @@
 ---
 name: flagship
-description: Break a creative ceiling in a game or visual product that already works but isn't special. Use when the person says it feels flat, generic, lifeless, samey, "fine but not wow", asks for a big leap or flagship quality, or when polish passes have stopped moving it. Films one real route through the product, names the one structural thing holding it back, makes one bold leap on one slice, proves it on the same route, then carries the bar outward. Optional craft guidance, never a gate or a score. Not for bugs, audits, routine features or a first build.
+description: Break a creative ceiling in a game or visual product that already works but isn't special. Use when the person says it feels flat, generic, lifeless, samey, "fine but not wow", asks for a big leap or flagship quality, or when polish passes have stopped moving it. Films one real route through the product, names the one structural thing holding it back, makes one bold leap on one slice, proves it on the same route, then carries the bar outward. Optional craft guidance, never a gate or a score. Not for bugs, audits, routine features or a first build; for whether a game's rules need changing, use `gameplay-review`.
 ---
 
 # Flagship: one leap, not twenty tweaks
 
 A way of working, done by you in this session with the tools the project already has. It adds no step to a production, no
 gate, no score, no agents. The project's own art direction outranks everything here; `playcraft`, `pixelcraft` and `ui-design`
-keep their jobs. Skip it when the product is broken, unfinished or was only asked for a fix.
+keep their jobs, and `gameplay-review` decides whether a game's rules need changing: this is about what the journey shows. Skip it when the product is broken, unfinished or was only asked for a fix.
 
 If the person has said how it feels ("flat", "empty", "cheap"), read `references/feedback.md` first: it turns the word into
 a likely cause and a change you can see.
