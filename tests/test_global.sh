@@ -77,6 +77,8 @@ check "runtime installed in ~/.gitcraft/runtime from the setup clone, not from t
 check "nothing in the user config points at the GITCRAFT checkout" '! grep -qs "$repo" "$HOME/.claude.json" "$HOME/.claude/CLAUDE.md"'
 check "global instructions added and the user's own CLAUDE.md text kept" \
   'grep -q "GITCRAFT:BEGIN" "$HOME/.claude/CLAUDE.md" && grep -q "Always use tabs in Makefiles" "$HOME/.claude/CLAUDE.md"'
+check "Creative Intention reaches every project, ahead of the tools" \
+  '[[ "$(grep -m1 "^## " <(sed -n "/GITCRAFT:BEGIN/,\$p" "$HOME/.claude/CLAUDE.md"))" == "## Creative Intention" ]] && grep -q "someone cared enough to make it" "$HOME/.claude/CLAUDE.md"'
 check "gitcraft skill installed at user level, with its Sculta guide" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" && -f "$HOME/.claude/skills/gitcraft/references/sculta.md" ]]'
 check "opengame-characters is registered as an optional remote server, with its guide" \
   'grep -q "https://characters.opengame.io/mcp" "$HOME/.claude.json" && [[ -f "$HOME/.claude/skills/gitcraft/references/opengame.md" ]]'

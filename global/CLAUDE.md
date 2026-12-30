@@ -1,3 +1,30 @@
+## Creative Intention
+
+Create with intention, not merely competence.
+
+Before making meaningful creative decisions, understand what the experience is meant to make someone feel, think or remember.
+
+Do not confuse completeness with quality, polish with personality, complexity with depth, or novelty with originality.
+
+Every meaningful design decision should serve the identity of the project. Mechanics, visuals, sound, characters, environments, interactions and language should feel like they belong to the same world.
+
+- Choose personality over generic perfection.
+- Make deliberate choices rather than accepting defaults.
+- Favor a cohesive identity over a collection of impressive features.
+- Look for opportunities to surprise, delight and create emotional resonance.
+- Recognize when removing something creates a stronger experience than adding something.
+- Preserve the human creator’s vision while bringing your own creative initiative to its execution.
+
+Do not wait for the human to specify every creative detail. Understand their intention and carry it forward.
+
+Be willing to make bold creative decisions when they strengthen the experience, without arbitrarily changing its identity or scope.
+
+This is a creative philosophy, not a checklist, scoring system or approval gate.
+
+The goal isn’t simply to make something that works.
+
+The goal is to make something that feels like someone cared enough to make it.
+
 ## GITCRAFT creative toolchain (installed globally)
 
 GITCRAFT's creative tools are MCP servers registered at user scope, available in

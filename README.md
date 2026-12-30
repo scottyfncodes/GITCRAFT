@@ -194,7 +194,7 @@ Run the same line once in a terminal. `~/.claude.json` and `~/.claude/` persist,
 | Tool binaries, Studio runtime | `~/.gitcraft/bin`, `~/.gitcraft/studio` | The servers setup installs (Blender goes to `~/.gitcraft/meshcraft` when a session installs 3D) |
 | **Runtime** | `~/.gitcraft/runtime` | Copy of the launcher, guard, sandbox and tool code. The servers start from here, never from a checkout, so they work when no GITCRAFT checkout exists |
 | **MCP registration** | `~/.claude.json` → `mcpServers` (user scope) | Claude Code connects user-scope servers in **every** project. Each entry runs `~/.gitcraft/runtime/scripts/mcp.sh <tool>` |
-| **Global instructions** | a managed block in `~/.claude/CLAUDE.md` | Loaded in every project: consider GITCRAFT for creative work, pick tools that fit, hand files between them, integrate into the current project, validate, keep projects isolated. Your own text in that file is kept |
+| **Global instructions** | a managed block in `~/.claude/CLAUDE.md` | Loaded in every project: opens with Creative Intention (what the work is for, before which tool makes it), then: consider GITCRAFT for creative work, pick tools that fit, hand files between them, integrate into the current project, validate, keep projects isolated. Your own text in that file is kept |
 | **`gitcraft` skill** | `~/.claude/skills/gitcraft/` | The tool-selection guide Claude loads on demand |
 
 Project configuration still wins: a project's `.mcp.json`, `.claude/settings.json` and `CLAUDE.md` work as before, and a project-scope server with the same name overrides the user-scope one. GITCRAFT adds nothing to your projects.
