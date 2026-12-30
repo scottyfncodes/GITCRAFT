@@ -41,5 +41,8 @@ paths:
   top three or a trend; the person-asked review is run only when a person asks (the automatic in-production visual review of plan v3 runs by
   itself and turns gaps into work orders: tests/test_visual.py); "observed" needs a cited capture; fun or engagement is only ever a playtest hypothesis;
   a review is current only for its commit, vision version and evidence fingerprints; never rewrite `history/vision/` or `history/creative/` (`docs/creative-review.md`).
+- The Gameplay Design Review (`global/skills/gameplay-review/`, `docs/gameplay-review.md`) is optional advice in one short file: only when a
+  person asks, played before judged, at most three changes and often none, never a score, criterion, gate, production task or edit to a game. Its
+  text is GITCRAFT's own: nothing copied from the unlicensed reference it was inspired by.
 - Design guidance lives in the on-demand `ui-design` skill (`global/skills/ui-design/`, `docs/design.md`); the project's own art
   direction always outranks it. Keep its SKILL.md short and its phase guidance in `references/` (loaded only when used).

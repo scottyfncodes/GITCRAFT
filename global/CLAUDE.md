@@ -38,7 +38,9 @@ Entry points (each skill has the details):
   the `pixelcraft` skill (beside PLAYCRAFT for games; it measures the HTML UI, not
   the canvas). Designing, redesigning or polishing an interface: the `ui-design`
   skill; never replace an established identity unasked. "Run Creative Review",
-  only when asked: the `creative-review` skill (advisory, never scores).
+  only when asked: the `creative-review` skill (advisory, never scores). What a
+  game's design needs, or whether it is done, only when asked: the `gameplay-review`
+  skill (plays first, then one to three changes or none; never a required step).
 - Single assets (audio, animation, worlds, effects, materials, levels, cutscenes,
   QA, asset bookkeeping): studiocraft `route` or forgecraft `department_route`. A
   `blocked` result means a runtime is missing: report it, never fake the asset.
