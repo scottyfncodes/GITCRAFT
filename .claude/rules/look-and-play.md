@@ -12,6 +12,7 @@ paths:
   - "studio/core/web/**"
   - "studio/departments/testcraft/**"
   - "acceptance/visual/**"
+  - "global/CLAUDE.md"
   - "global/skills/**"
 ---
 
@@ -44,6 +45,8 @@ paths:
 - The Gameplay Design Review (`global/skills/gameplay-review/`, `docs/gameplay-review.md`) is optional advice in one short file: only when a
   person asks, played before judged, at most three changes and often none, never a score, criterion, gate, production task or edit to a game. Its
   text is GITCRAFT's own: nothing copied from the unlicensed reference it was inspired by.
+- Creative Intention opens `global/CLAUDE.md`, ahead of the tools, so every project has it. It is the person's own text: change its words only when
+  they ask. It is a philosophy: no checklist, criterion, score, gate, work order or skill is ever made from it.
 - Design guidance lives in the on-demand `ui-design` skill (`global/skills/ui-design/`, `docs/design.md`); the project's own art
   direction always outranks it. Keep its SKILL.md short and its phase guidance in `references/` (loaded only when used).
 - The `flagship` skill (`global/skills/flagship/`) is optional craft guidance a session chooses: no production task, gate, criterion, score or
