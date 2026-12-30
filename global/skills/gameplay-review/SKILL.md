@@ -1,6 +1,6 @@
 ---
 name: gameplay-review
-description: Gameplay Design Review, an optional second opinion on a game's design, given only when asked. Plays the game first, then says what makes it fun, what gets repetitive, what is missing and what makes it unlike any other game, and recommends one to three changes specific to that game, or none when it is already complete. Use for "gameplay design review", "what would make this game more fun or deeper", "why does this get boring", "what's missing", "is this game done", "should I add this mechanic", or choosing between mechanics. Advice only; never scores, gates or edits. To measure, score or fix how a game plays, use `playcraft`.
+description: Gameplay Design Review of a game, only when asked - "is this game done?", "what's missing?", "what would make it more fun or deeper?", "why does it get boring?", "should I add this mechanic?". Plays the game first, then says what is fun, what repeats and what makes it unlike any other game, and recommends one to three changes specific to it, or none when it is already complete. Advice only; never scores, gates or edits. To measure, score or fix how a game plays, use `playcraft`.
 ---
 
 # Gameplay Design Review
