@@ -1,5 +1,7 @@
 # Toolchain evaluation: third-party Claude Code skills (2026-11)
 
+Later additions: [game-dev-skills](#game-dev-skills-2026-12-creative-direction-adapted) (2026-12).
+
 HaveAnApp evaluated four third-party Claude Code skills against GITCRAFT's own toolchain:
 - **Ponytail:** minimal code.
 - **Graphify:** codebase knowledge graphs.
@@ -365,3 +367,46 @@ token): `craft.md` went from 4,020 to 5,466 bytes and `games.md` from 2,553 to 2
 | GITCRAFT skill descriptions | 1,599 tokens | 1,430 tokens |
 | **GITCRAFT total** | **4,693 tokens** | **3,193 tokens (−32%)** |
 | Whole one-turn session in an empty folder | 49,710 tokens | 48,207 tokens (after PR #95 it was 48,210, the same within run-to-run variation) |
+
+## game-dev-skills (2026-12): creative direction, adapted
+
+`stahura/game-dev-skills` @ `49fc93d` (MIT, © Riley Stahura): two Claude Code skills, "Ambitious Creative Direction" and the "AAA RPG
+Production Playbook", written from one Unreal project. Upstream says it ran no evaluations, so the ideas were taken as ideas and
+tried here on a real game (below).
+
+**Decision: adapted** into one optional, on-demand skill, `global/skills/flagship/` (about 6 KB, plus a table loaded only when
+the person describes a feeling). Nothing is installed. No production task, gate, score or agent depends on it.
+
+| Idea | Decision |
+|---|---|
+| Name the structural ceiling instead of turning knobs again | **Adopted.** GITCRAFT's visual review lists gaps one by one and never asked which single cause explains several |
+| Judge uninterrupted, moving play with everything on screen | **Adopted** as the route film. GITCRAFT's shot lists reach each state by script |
+| Turn a feeling into a cause in the code and a visible change | **Adopted** as a table for canvas, three.js and CSS. `production/understanding.py` only routes such words to an assignment |
+| One slice to the bar, lock it, then match the rest to it | **Adopted**, with the product's own best frame as the bar |
+| Look behind, below and back; the same camera before and after | **Adopted** |
+| Everything has a cause and an owner; rewards change the world, visibly from afar | **Adopted** |
+| Interrupted interactions must be safe | **Adapted** to a phone: a call or an app switch mid-moment |
+| "Percent of the vision reached" | **Rejected.** GITCRAFT reviews never score; the skill asks for words and frame numbers |
+| Unreal, Nanite, Lumen and PBR contracts, GPU scheduling | **Rejected.** The wrong engine and platform |
+| Several coordinated agents, sign-off gates | **Rejected.** GITCRAFT already has its orchestration, and this must stay optional |
+
+### Tried on SCRAP TIDE (measured)
+
+One run, by the author of the skill, in headless Chromium with software rendering at 390x664. It shows the method can find and fix
+something real. It does not prove that it always will.
+
+- **Control:** a PLAYCRAFT pass on the same build scored 76 (low confidence) and asked for faster input acknowledgement, more
+  forgiving input, larger touch targets and more idle motion. It named neither problem below, which is expected: it measures how a
+  game plays, not what a journey shows.
+- **The film of the first voyage found two ceilings.** The radio card covered the horizon while the player was being sent towards it;
+  four of the game's capture scripts hide that card, so no review had seen it. And the first destination was a sealed box whose
+  only story was a line of text.
+- **The leap:** open the tower up, hang the last office chair from the strippers' hoist, put the other chairs on the harbour pier
+  with fishing rods, and let the first haul bring the last chair home and leave a lamp on the hook. About 2,000 triangles, six draw
+  calls, no download, no new save data.
+- **The second film caught two mistakes in the leap itself:** the chair hung against the building's dark side from the real approach,
+  and the lowered chair sank into the sea. Both were invisible in the staged views. That step is why the skill says to film twice.
+- **Not improved, and said so:** the last stretch is still slow when the player points too close to the wind.
+- **Not known:** whether players enjoy it more, and how it runs on a real phone.
+
+Before and after, frame for frame: `docs/first-destination/` in the SCRAP TIDE repo.

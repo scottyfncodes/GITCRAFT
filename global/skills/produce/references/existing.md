@@ -12,7 +12,7 @@ proven. Say that reading back to the person in a line, with the Discovery Report
 | **repair** | "it's broken", "the player falls through the floor" | the defect and a regression check; nothing else |
 | **redesign** | "redesign it", "it looks dated" | the look only. PIXELCRAFT measures before; `design.direction` decides the new look; it must not regress against the baseline |
 | **gameplay** | "it's boring", "the controls feel floaty", "too easy" | the play only. PLAYCRAFT plays it before the change; `design.direction` names the cause; the same probe verifies after |
-| **polish** | "polish it", "make it better" | the same product executed better: both comparisons, no new features, no redesign |
+| **polish** | "polish it", "make it better" | the same product executed better: both comparisons, no new features, no redesign. If the same complaint outlived an earlier polish pass, the `flagship` skill finds the ceiling (optional) |
 | **integrate** | "make an explosion sound and put it in the game" | the department makes the asset, it is wired in beside what exists |
 | **audit** | "review it", or any question ("is this any good?") | measured and reported; nothing changes, no work order |
 | **rebuild** | "start over", "rewrite it in Phaser" | nothing until the person answers what may be thrown away and what carries over |

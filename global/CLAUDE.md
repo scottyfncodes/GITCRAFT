@@ -40,7 +40,8 @@ Entry points (each skill has the details):
   skill; never replace an established identity unasked. "Run Creative Review",
   only when asked: the `creative-review` skill (advisory, never scores). What a
   game's design needs, or whether it is done, only when asked: the `gameplay-review`
-  skill (plays first, then one to three changes or none; never a required step).
+  skill (plays first, then one to three changes or none; never a required step). It
+  works but looks or feels flat, or polish stopped helping: the `flagship` skill (optional).
 - Single assets (audio, animation, worlds, effects, materials, levels, cutscenes,
   QA, asset bookkeeping): studiocraft `route` or forgecraft `department_route`. A
   `blocked` result means a runtime is missing: report it, never fake the asset.
