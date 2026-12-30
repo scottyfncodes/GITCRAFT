@@ -43,3 +43,5 @@ paths:
   a review is current only for its commit, vision version and evidence fingerprints; never rewrite `history/vision/` or `history/creative/` (`docs/creative-review.md`).
 - Design guidance lives in the on-demand `ui-design` skill (`global/skills/ui-design/`, `docs/design.md`); the project's own art
   direction always outranks it. Keep its SKILL.md short and its phase guidance in `references/` (loaded only when used).
+- The `flagship` skill (`global/skills/flagship/`) is optional craft guidance a session chooses: no production task, gate, criterion, score or
+  agent may ever depend on it, and it is measured by its films, not by its rules (docs/toolchain-evaluation.md).
