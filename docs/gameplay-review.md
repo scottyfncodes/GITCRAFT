@@ -31,7 +31,7 @@ skill), and self-determination theory as applied to games by Ryan, Rigby and Prz
 
 ## Experiments: find out, instead of supposing
 
-`global/skills/gameplay-review/references/experiments.md` holds eight short experiments. A session picks one or two from what *this* game made it
+`global/skills/gameplay-review/references/experiments.md` holds ten short experiments. A session picks one or two from what *this* game made it
 suspect, and only if the answer would change the advice; none is a normal answer. PLAYCRAFT uses the same file to replace a guess (`inferred`) with
 something seen, and Flagship points to it when a feeling turns out to be about the rules. It adds no tool, score, gate or production task.
 
@@ -42,11 +42,40 @@ something seen, and Flagship points to it when a feeling turns out to be about t
 | Does this system earn its place? | Take it out |
 | Is it fair? | Seen coming |
 | Can it be farmed? | Round the loop, the laziest day, and quitting halfway |
+| Does progress keep the choice alive? | Same day, richer |
+| Is the act any good without the pay? | Cover the counter |
 | Does it teach itself? | Cold minute |
 | Does it hold together on another phone? | Same thumb, other phone |
 | Is it the right size? | Second use, and what an addition multiplies |
 
 The PLAYCRAFT report also prints the play tests each genre profile always had ("Worth testing in play"); until now they sat in the JSON where nobody read them.
+
+### After the reward: tried on four games (31 December 2026)
+
+Added after a request to compare this review with a published loop framework ([what was taken and what was not](toolchain-evaluation.md#a-loop-framework-2026-12-what-a-reward-opens)).
+The review already looked at the moment, the run and the return. It never asked what carries a player from one to the next, so it gained two
+questions about the joins (what does finishing hand you, where does the reward land), one about the act itself, a sharper one about progression, and two experiments.
+
+Tried on two games with a shop and two without. Bots, each game's own code and planner, and a read of the source; a short look at each build at phone size, no long
+hand-played session, and no person's playtest. Nothing was changed in any game.
+
+| Game | Question | What happened |
+|---|---|---|
+| GROUNDS CREW (`f505d76`) | Does the day still ask you to choose once the shop is bought? | **Found.** The README promises that "on most days something has to give". With nothing bought, and with the first seven purchases, the game's own planner says the work will not fit on 23 nights of 23. With thirteen, about the start of season two, it is 2 or 3 of 23, and doing the jobs in backwards order pays 325 against 338 for doing them well (it was 81 against 207 to 220). One purchase tips it: hiring Pearl. Most of the second and third seasons are played after the game's main question has been answered |
+| GROUNDS CREW | Would a small change bring the choice back? | **Partly.** Tried: each new stand opens the evening gates an hour earlier, because more people need seating. The fully built park went back to 21 or 22 nights of 23, 412 for a good order against 305 to 313. It does nothing for the stretch between Pearl and the first stand. Easier days may also be what the player was meant to earn, so this is the creator's call |
+| SNOW PATROL (`5204dc5`) | Where does each reward land? | **Found.** The thermal scanner (380, behind a 400 hangar) says it reads slopes from further away. Nothing uses it: the value is fetched and thrown away (`src/game/game.ts:2619`), and a slope 200 m off stays unread with or without it. The powder skis promise float; only their turning is used, and they turn worse than cheaper race skis. The heavy charge was never worse than the standard one in 51,495 loaded zones, so choosing a charge has one answer |
+| SNOW PATROL | Is the job any good without the pay? | **A lead, not a verdict.** Four of its ten radio calls are "go there, hold the button", and they are 60% of a rookie's calls. One has you set the gates for a race that nobody then skis, on a run that already has a clock. Skiing your own course is the obvious last step; untested. Whether the riding between stops is enough is for a player |
+| SNOW PATROL | Does finishing a job open something? | **Nothing wrong.** Each promotion usually brings a new kind of call within a day or two, and every story mission sets up the next |
+| UNEARTH (`fad90ae`) | Does anything pull you on? | **Nothing wrong.** It is a story with an end. Something new arrived about every 7 actions over 717; the longest quiet walk, 58, leads to a locked well the player has been wondering about. Leave it alone |
+| BONSAI (`483d895`) | Do the unlocks matter, and is it missing a goal? | **Nothing wrong.** Every unlock is used, the studio works without any of them, and nothing asks you to come back. It needs no economy, and the review suggests none |
+
+**What we would have missed.** The earlier experiments ran on this same GROUNDS CREW build and reported nothing: they asked whether the money could be farmed, not what it
+does to the day. PLAYCRAFT, run on both builds the same day, passed "Unlocks or upgrades that change play" for each, from finding the words in the source, and
+its report asks "does it change how they play?" without answering. Its advice was screen shake and hit-stop for a cozy groundskeeping game (76, low confidence), and naming skill shots
+and a faster start for SNOW PATROL (80, medium). An older report on SNOW PATROL, then called ROCKSLIDE, compared prices with pay and suggested paying more; following the money
+shows that new things to *do* come with rank, so that would not have touched this.
+
+Two of the four came back "leave it", which was the other half of the test: the new questions did not invent a missing economy for a game that never wanted one.
 
 ### Tried on four games (31 December 2026)
 
@@ -65,7 +94,7 @@ Four of the six suspicions were wrong, which is worth knowing: those parts can b
 KNUCKLE HUCK build it scored 77 with low confidence, passed "Onboarding teaches by doing" from the source alone, and listed "What is the dominant strategy or
 exploit?" for somebody to answer by playing. Neither finding has been built: they are the creator's call.
 
-Not yet tried on a game: Same spot, ten times; Seen coming; Second use; and the thin wall and seed parts of Same thumb.
+Not tried in this round: Same spot, ten times; Seen coming; Second use; and the thin wall and seed parts of Same thumb.
 
 ## Tried on four games (December 2026)
 

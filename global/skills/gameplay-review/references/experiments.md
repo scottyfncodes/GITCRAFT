@@ -17,6 +17,8 @@ This is a drawer, not a list to work through: **start from the suspicion, not fr
 | A system you could play without | systems that can be switched off | Take it out |
 | A death that felt cheap | losing | Seen coming |
 | Prices, crafting, trades, rewards for repeating | anything earned and spent | Round the loop |
+| Early on every choice hurt; later nothing does | gear, levels or helpers that grow | Same day, richer |
+| The payout seems to be the best part of the job | pay, score or unlocks | Cover the counter |
 | You read the source to know what to do | a first minute | Cold minute |
 | Feels different on another device; things pass through things | real-time movement | Same thumb, other phone |
 | The answer seems to be "add more" | something it already has too little use for | Second use |
@@ -43,6 +45,16 @@ to choose. *Fair is when the cause is on screen and there was time. Hard is fine
 at the player's best discount and bonus, then run the promising ones five laps through the game's own functions, watching stock and daily limits. Also
 play the laziest day and compare it with a full one. Then break it off: close and reopen halfway through paying, collecting or finishing. *Nothing
 should be paid twice, lost, or out-earn the way you meant people to play.* A gentle surplus in a cozy game may be the point.
+
+**Same day, richer** (does progress keep the choice alive?). Name the decision the game is about. Play the same day, level or hand with nothing
+bought, half bought and everything bought, and each time compare the best line with a careless one. *Good progress changes the answer, or
+swaps an old worry for a new one. If careless now does as well, the shop is selling the best part of the game.* Find the one purchase that tips
+it. Growing comfortable may be the reward: ask what the game promised.
+
+**Cover the counter** (is the act any good without the pay?). Ignore every number, star and unlock, and do the main job once well and once badly.
+*Look for what still answers: motion, sound, a mark left on the world, a difference between the two.* If nothing does, write down what the hands do
+between taking the job and being paid, and set it beside the game's own best job. "Go there, hold the button" is an errand, and usually wants a verb the game
+already has, not a bigger reward. Whether the act is *enjoyable* is a question for a person.
 
 **Cold minute** (does it teach itself?). Fresh save, phone size, and use only what is on the screen: one obvious gesture, late and imprecise. Film it. Note
 the first time something worked, the first thing worth doing again unasked, and every instruction that went by unread. *Watch what the game asks for next: does it wait until

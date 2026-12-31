@@ -1,6 +1,6 @@
 # Toolchain evaluation: third-party Claude Code skills (2026-11)
 
-Later additions: [game-dev-skills](#game-dev-skills-2026-12-creative-direction-adapted) and [Game Checks](#game-checks-2026-12-experiments-in-our-own-words) (2026-12).
+Later additions: [game-dev-skills](#game-dev-skills-2026-12-creative-direction-adapted), [Game Checks](#game-checks-2026-12-experiments-in-our-own-words) and [a loop framework](#a-loop-framework-2026-12-what-a-reward-opens) (2026-12).
 
 HaveAnApp evaluated four third-party Claude Code skills against GITCRAFT's own toolchain:
 - **Ponytail:** minimal code.
@@ -421,7 +421,7 @@ Before and after, frame for frame: `docs/first-destination/` in the SCRAP TIDE r
 original to this guide". No licence is given for those, so none of its text, examples, figures or JSON is in GITCRAFT, and nothing here fetches it. We did not open
 the paper or the dataset; the CC BY claim is the page's own.
 
-**Decision: adapted** into one on-demand file, `global/skills/gameplay-review/references/experiments.md` (under 6 KB). The numbers are the site's check IDs.
+**Decision: adapted** into one on-demand file, `global/skills/gameplay-review/references/experiments.md`. The numbers are the site's check IDs.
 
 | Idea | Decision |
 |---|---|
@@ -439,3 +439,22 @@ the paper or the dataset; the CC BY claim is the page's own.
 | The JSON as a catalogue the tools query, or a progress tracker | **Rejected.** No licence, and genre labels alone would turn it into a checklist. The game's own weakness picks the experiment |
 
 What it found on four games, including what it did not find: [gameplay-review.md](gameplay-review.md#tried-on-four-games-31-december-2026).
+
+## A loop framework (2026-12): what a reward opens
+
+Prompted by [an article on X](https://x.com/jasteinerman/status/2137911043787468819) proposing a game design framework. **We have not read it**: the page could not be opened from
+the session, and a search did not find it elsewhere. What follows works from the five ideas named in the request, so nothing here describes or quotes the article.
+
+**Decision: the missing half adopted** into the existing `gameplay-review` skill, with two sentences in `playcraft`. No code, tool, score, gate or new skill.
+
+| Idea | What GITCRAFT had | Decision |
+|---|---|---|
+| Core, session and long-term loops | The review already traces the moment, the run and the return, and PLAYCRAFT records six loop answers | **Already covered**, except the joins between them |
+| Is the main action enjoyable without rewards? | Game feel was measured; nothing covered the pay to see what was left | **Adopted**: one question, one experiment. A bot can say whether the act answers; enjoyment stays a question for a person |
+| Does progression change decisions, or only numbers? | "What is new to do, not just to own?", asked once. PLAYCRAFT passes it on finding unlocks in the source | **Sharpened**: the main choice is played again with nothing, half and everything bought |
+| Does each finished activity open an interesting next one? | Nothing | **Adopted**: what does finishing hand you, and where does the reward land |
+| A compelling reason to continue | "Why open it again", the flat stretch, honest motives only | **Already covered**; now says that an ending is a complete answer |
+| Rewards that feel like numbers | Flagship's feedback table already sends this to the world answering the player | **Left as it is** |
+| A required loop, economy, progression or replay plan; a loop score; a check in production | | **Rejected.** It would push every game towards the same one. A story, a cozy place and a game that ends are whole without them |
+
+What it found, including two games it left alone: [gameplay-review.md](gameplay-review.md#after-the-reward-tried-on-four-games-31-december-2026).
