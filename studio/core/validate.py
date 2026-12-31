@@ -5,7 +5,8 @@ import json, os, shutil, struct, subprocess, wave, xml.etree.ElementTree as ET
 EXT = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp", ".gif": "gif", ".wav": "wav", ".ogg": "ogg", ".mp3": "mp3",
        ".flac": "flac", ".opus": "ogg", ".mp4": "mp4", ".webm": "webm", ".glb": "glb", ".gltf": "gltf", ".json": "json", ".tmj": "tiled",
        ".tsj": "json", ".svg": "svg", ".pdf": "pdf", ".blend": "blend", ".mid": "midi", ".midi": "midi", ".html": "html", ".fbx": "fbx",
-       ".obj": "obj", ".bvh": "bvh", ".csv": "csv", ".txt": "text", ".md": "text", ".js": "text", ".mjs": "text", ".exr": "exr", ".hdr": "hdr"}
+       ".obj": "obj", ".bvh": "bvh", ".csv": "csv", ".txt": "text", ".md": "text", ".js": "text", ".mjs": "text", ".exr": "exr", ".hdr": "hdr",
+       ".ttf": "ttf", ".otf": "otf", ".woff": "woff", ".woff2": "woff2"}
 
 
 def sniff(path):
@@ -155,6 +156,35 @@ def _html(path):
     return {}
 
 
+def _font(path):
+    """A font as its consumer gets it: the container is whole (every table inside the file, the length it declares), and FreeType opens it and draws with it."""
+    from PIL import ImageFont
+    data = open(path, "rb").read(); sig = data[:4]
+    if len(data) < 12: raise ValueError("too short to be a font")
+    if sig in (b"wOFF", b"wOF2"):
+        kind = "woff" if sig == b"wOFF" else "woff2"
+        length, tables = struct.unpack(">IH", data[8:14])
+        if length != len(data): raise ValueError(f"length header {length} != file size {len(data)}")
+        # WOFF2 has no offsets to check: its tables are one compressed stream, which FreeType has to unpack below
+        spans = [struct.unpack(">II", data[44 + 20 * i + 4:44 + 20 * i + 12]) for i in range(tables)] if kind == "woff" else []
+    elif sig in (b"\0\1\0\0", b"true", b"OTTO"):
+        kind = "otf" if sig == b"OTTO" else "ttf"; tables = struct.unpack(">H", data[4:6])[0]
+        spans = [struct.unpack(">II", data[12 + 16 * i + 8:12 + 16 * i + 16]) for i in range(tables)]
+    else: raise ValueError("not a font (bad magic)")
+    if not tables: raise ValueError("no font tables")
+    # an .otf may hold either kind of outline; a web font named as the other kind is served and declared as something it isn't
+    want = sniff(path)
+    if want != kind and not {want, kind} <= {"ttf", "otf"}: raise ValueError(f"named .{want} but holds {kind}")
+    for off, size in spans:
+        if off + size > len(data): raise ValueError("a table runs past the end of the file")
+    try: f = ImageFont.truetype(path, 32)
+    except OSError as e:
+        if "invalid pixel size" in str(e): return {"tables": tables, "note": "bitmap-only font: opened, not drawn"}   # an emoji font holds one size of picture
+        raise
+    f.getmask("Ag"); family, style = f.getname()
+    return {"family": family, "style": style, "tables": tables}
+
+
 def _fbx(path):
     h = open(path, "rb").read(23)
     if not (h.startswith(b"Kaydara FBX Binary") or b"FBX" in open(path, "rb").read(200)): raise ValueError("not an FBX")
@@ -163,4 +193,5 @@ def _fbx(path):
 
 CHECKS = {"png": _image, "jpeg": _image, "webp": _image, "gif": _image, "wav": _wav, "ogg": _ffprobe, "mp3": _ffprobe, "flac": _ffprobe,
           "mp4": _ffprobe, "webm": _ffprobe, "glb": _glb, "json": _json, "tiled": _tiled, "svg": _svg, "pdf": _pdf, "blend": _blend,
-          "midi": _midi, "bvh": _bvh, "hdr": _hdr, "text": _text, "csv": _text, "html": _html, "fbx": _fbx, "obj": _text}
+          "midi": _midi, "bvh": _bvh, "hdr": _hdr, "text": _text, "csv": _text, "html": _html, "fbx": _fbx, "obj": _text,
+          "ttf": _font, "otf": _font, "woff": _font, "woff2": _font}

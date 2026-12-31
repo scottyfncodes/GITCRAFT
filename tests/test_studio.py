@@ -174,6 +174,15 @@ if os.path.exists(f"{ws}/qa/play/desktop_loaded.png") and os.path.exists(f"{ws}/
     ok, r = c.call("testcraft_visual_diff", {"baseline": f"{ws}/qa/play/desktop_loaded.png", "current": f"{ws}/qa/play/desktop_final.png", "out_dir": f"{ws}/qa/vd3"})
     check("testcraft: a changed screen is reported as a regression", isinstance(r, dict) and r.get("status") == "failed" and r["comparisons"][0]["mismatch"] > 0, r if not isinstance(r, dict) else r.get("comparisons"))
 run("testcraft_assets", {"folder": f"{ws}/world", "out_dir": f"{ws}/qa/assets"}, "testcraft: asset integrity (incl. Khronos on GLBs)", need=True)
+# fonts are assets too: a folder holding only a web font is checked, a damaged one fails, and an empty folder is still not a pass
+fonts = f"{ws}/qa/fonts"; font_src = os.path.join(REPO, "production", "kit", "atlas", "fonts", "lexend-latin-600-normal.woff2"); font = open(font_src, "rb").read()
+for case, files in {"good": {"a.woff2": font}, "cut": {"a.woff2": font[:-200]}, "scrambled": {"a.woff2": font[:400] + bytes(b ^ 0x5A for b in font[400:900]) + font[900:]},
+                    "page": {"a.woff2": b"<!doctype html><html>404: not found</html>"}, "misnamed": {"a.ttf": font}, "none": {}}.items():
+    os.makedirs(f"{fonts}/{case}", exist_ok=True)
+    for name, body in files.items(): open(f"{fonts}/{case}/{name}", "wb").write(body)
+    ok, r = c.call("testcraft_assets", {"folder": f"{fonts}/{case}", "out_dir": f"{ws}/qa/fonts_{case}"})
+    if case == "good": check("testcraft: a web font is recognised and opened", ok and r.get("status") == "ok" and r["by_format"] == {"woff2": 1}, r)
+    else: check(f"testcraft: a font folder fails when it should ({case})", isinstance(r, dict) and r.get("status") == "failed" and len(r["failures"]) == len(files), r)
 # silhouettes: the same shape turned, mirrored and shrunk is recognised as the same; a different shape is not
 try:
     from PIL import Image, ImageDraw
