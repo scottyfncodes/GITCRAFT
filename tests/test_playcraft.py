@@ -124,6 +124,8 @@ if s:
     check("survival: start button pressed and the boat responds to the arrow keys", (s["metrics"]["responses"] and any(x["responded"] and "Arrow" in x["input"] for x in s["metrics"]["responses"])), s["metrics"]["responses"])
     check("survival: survival criteria (resource pressure, warning before failure) found", res(s, "sv.resources").get("status") == "pass" and res(s, "sv.warning").get("status") == "pass", [res(s, "sv.resources"), res(s, "sv.warning")])
     check("survival: genre focus names survival tension and navigation", any("tension" in " ".join(x["priorities"]) for x in s["genre_focus"]))
+    md = open(os.path.join(ws, "out/survival_raft/pass/playcraft_report.md")).read()
+    check("survival: the report offers this game's own play tests, as a choice and not a checklist", "Worth testing in play" in md and "not a checklist" in md and "Resource curve" in md and "Scripted jump timing" not in md)
 
 # ---------------------------------------------------------------- verify: a real improvement, then a bad change
 if a:

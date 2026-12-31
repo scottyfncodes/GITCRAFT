@@ -2,7 +2,8 @@
 
 An optional opinion on one game's design, given when a person asks: what is fun, what repeats, what is missing, what only
 this game has, and one to three changes, or none when the game is done. It is a single on-demand skill,
-`global/skills/gameplay-review/SKILL.md`, installed with the others. No code, tool, dependency, score or gate; no
+`global/skills/gameplay-review/SKILL.md`, installed with the others, with a drawer of [experiments](#experiments-find-out-instead-of-supposing)
+it opens only when playing leaves a question. No code, tool, dependency, score or gate; no
 production ever runs it by itself, and it never edits a game.
 
 Ask for it in any game's repository: "gameplay design review", "what would make this more fun?", "is this game done?".
@@ -27,6 +28,44 @@ The thinking behind the questions is established design literature, in our own w
 decisions), Raph Koster (fun as learning, and what happens when learning stops), Salen and Zimmerman (choices that are
 discernible and matter), Hunicke, LeBlanc and Zubek's MDA (work back from the feeling to the rule), Csikszentmihalyi (challenge matched to
 skill), and self-determination theory as applied to games by Ryan, Rigby and Przybylski (autonomy and competence rather than compulsion).
+
+## Experiments: find out, instead of supposing
+
+`global/skills/gameplay-review/references/experiments.md` holds eight short experiments. A session picks one or two from what *this* game made it
+suspect, and only if the answer would change the advice; none is a normal answer. PLAYCRAFT uses the same file to replace a guess (`inferred`) with
+something seen, and Flagship points to it when a feeling turns out to be about the rules. It adds no tool, score, gate or production task.
+
+| Question | Experiment |
+|---|---|
+| Is it a choice? | Same spot, ten times |
+| How deep is it? | One move only, and the smallest change that still counts as variety |
+| Does this system earn its place? | Take it out |
+| Is it fair? | Seen coming |
+| Can it be farmed? | Round the loop, the laziest day, and quitting halfway |
+| Does it teach itself? | Cold minute |
+| Does it hold together on another phone? | Same thumb, other phone |
+| Is it the right size? | Second use, and what an addition multiplies |
+
+The PLAYCRAFT report also prints the play tests each genre profile always had ("Worth testing in play"); until now they sat in the JSON where nobody read them.
+
+### Tried on four games (31 December 2026)
+
+Run against each game's own code in throwaway copies. Nothing was changed in any of them. These are bots and one filmed session, not people.
+
+| Game | Suspicion | What happened |
+|---|---|---|
+| KNUCKLE HUCK (`b313c9e`) | One trick can carry a Full Send run | **Found.** The game halves a trick it has "seen", but it compares the grab too. One cork 540, swapping only the grab, scored about 3.1M in 20 knuckles; the game's own six varied tricks scored 2.0M, and the same cork with the same grab 1.3M (medians of 8 seeds). Tried: call the same rotation a repeat whatever the grab. The one-trick line fell to 1.2M and varied play did not move. Answering the judges' calls was already worth more than either (3.6M) |
+| KNUCKLE HUCK | The hop before the knuckle may be decoration | **It earns its place**: without it the same riders score 12 to 28% less. The first try reported no difference to the last digit, because the switch never removed the hop. That is where "prove the switch worked" comes from |
+| KNUCKLE HUCK | A first-timer who only taps the big button | **Found.** They can land jumps, but never a trick: the chain stayed at ×1. The judges moved on from "Any grab" to "720 or bigger" to "Tweak it" all the same, because calls advance with attempts, not with what has been landed. A tapping script saw this; whether a person feels left behind needs a person |
+| SCRAP TIDE (`e4875e1`) | Buy at one port, craft, sell at another | **Nothing.** At the best discount, both sale bonuses and the right port, every material on a shelf costs more than twice what it sells for, and the only recipe that can be made from bought parts loses more than half. Prices from the game's own data and functions, not a played voyage |
+| GROUNDS CREW (`f505d76`) | Skip the work, or get paid twice | **Nothing.** Over a 12-day season, opening the gates and doing nothing earned 390, one job a day 785, a full day's work 2,065. A finished job reloaded from its save paid nothing more. Seen on the way: leave during a job and the cut grass is kept, but the groundskeeper has forgotten the job |
+| Fart Flight (`223160a`) | The flight changes with the frame rate | **Nothing that matters.** The same tap rises 47.4, 48.2 and 48.6 px at 30, 60 and 120 frames a second; the tightest gap is 150 px. Below 30 the game runs in slow motion |
+
+Four of the six suspicions were wrong, which is worth knowing: those parts can be left alone. The other two were questions PLAYCRAFT had left open. On the same
+KNUCKLE HUCK build it scored 77 with low confidence, passed "Onboarding teaches by doing" from the source alone, and listed "What is the dominant strategy or
+exploit?" for somebody to answer by playing. Neither finding has been built: they are the creator's call.
+
+Not yet tried on a game: Same spot, ten times; Seen coming; Second use; and the thin wall and seed parts of Same thumb.
 
 ## Tried on four games (December 2026)
 

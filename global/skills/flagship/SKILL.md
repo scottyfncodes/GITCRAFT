@@ -61,6 +61,8 @@ anything else.
 - **Take away before adding.** Cutting a wall open often beats modelling ten props, and costs less.
 - **The payoff is physical, lasting and visible on the way home**, read from state the save already has.
 - **Stage it from the real approach.** It must read against what is behind it (sky, not a dark wall) all along the path.
+- **Count what it commits you to.** If the leap needs its own version for every place, character or language before it reads, choose one that
+  holds when it is built once.
 - **Leave quiet stretches quiet.** Space before a landmark is what makes it one. Never pad a distance.
 - **Survive the phone:** a call mid-moment must not lose the reward or replay it. Stay inside the project's draw-call,
   triangle and download budget.

@@ -43,6 +43,10 @@ choices, pacing, variety and mastery; you cannot observe that a person enjoyed i
 why, and name the one thing only a person playing can settle. Say which parts of a long game you did not reach. If you
 could not reach real play at all, say that and stop: no recommendations from source alone.
 
+**Settle what you only suspect.** If a suspicion is left open and its answer would change your verdict, choose the experiment that fits this
+game from `references/experiments.md`: a choice that isn't one, a move that beats everything, a cheap death, a money loop, a first minute that
+doesn't teach, physics that shift between phones, a system that may not earn its place. Usually one or two; none when nothing is open.
+
 ## 3. Trace the loop
 
 Describe it at three distances, one line each: **the moment** (seconds), **the run** (one sitting), **the return** (why open
@@ -88,10 +92,11 @@ Most of any game is shared with its genre. The 1% is the part nobody else has, a
 ## 7. Recommend, at most three
 
 Start from the flat stretch and the 1%, and look for a change that uses rules the game already has. Prefer, in this order:
-**connect** two existing systems, **retune** one, **replace** something weaker, **remove** something, and only then **add**.
+**connect** two existing systems, **retune** one, **replace** something weaker, **remove** something, and only then **add**
+(count first what it multiplies: every character, level and screen it must work with).
 
 **Try it before you say it.** When the game has a bot, a simulation or a config file, make the smallest version in a
-throwaway copy outside the project and see whether the thing you complained about moves. If it does not, drop the idea
+throwaway copy outside the project, run the same experiment again and see whether the thing you complained about moves. If it does not, drop the idea
 and say so; the obvious fix is often wrong. Never leave a change behind in the game. When it cannot be tried cheaply, call
 the recommendation untested.
 
@@ -120,6 +125,7 @@ What repeats  the flat stretch and when it starts, or "nothing within its sessio
 What's missing  only what the promise needs, or "nothing"
 Do this       0-3 changes, best first. Each: what the player does differently · why here (evidence) · smallest
               version, and what happened when you tried it · what it could spoil · how you would know it worked
+Tested       each experiment in one line, including any that found nothing wrong
 Considered, not recommended   obvious ideas, including any you tried that failed, with the reason in a few words
 Ask a player  the one question only a person can answer
 ```

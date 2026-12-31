@@ -38,6 +38,10 @@ Two requests, two entry points:
    (`{category, status, evidence}`; levels `observed`/`inferred` only) and the loop answers
    (`loop_answers`: every_5_seconds, after_60_seconds, ten_minutes, long_term, boredom_point, mastery).
    Point `evidence` at the project's own test/simulation reports to add verified evidence.
+   Where a high-ranked finding or a loop answer is only `inferred`, test it: "Worth testing in play" in the report lists what suits the genre, and
+   `../gameplay-review/references/experiments.md` has short experiments for choice, depth, fairness, economy, onboarding, physics and scope. Pick the
+   one or two that this game's own weakness points to, never the whole list, and record what happened as `judgements` (`observed`: what you
+   ran, what you saw). It replaces a guess; it is not an extra phase.
 6. Separate defects (verified failures) from design preferences. Choose the work: highest player impact
    first, low risk, consistent with the genre priorities and the pitch. Say what you are not doing and why.
 
@@ -57,6 +61,7 @@ Two requests, two entry points:
   It replays with the same probe, compares scores and measured metrics, lists resolved/new issues and
   regressions, and checks the git diff (no deleted source, no deployment/secret/data changes, on a branch).
   A `failed` verify means a regression or a guardrail: fix it, do not explain it away.
+- If an experiment led to a change, run the same one again: the probe cannot see that a dominant move or a money loop is gone.
 - Report (use `pass_report.md`): what was wrong, what changed, why it matters, what was verified (and at
   which evidence level), what remains. Say plainly what was not tested (e.g. real-device performance:
   headless Chromium renders WebGL in software).
