@@ -42,9 +42,12 @@ paths:
   top three or a trend; the person-asked review is run only when a person asks (the automatic in-production visual review of plan v3 runs by
   itself and turns gaps into work orders: tests/test_visual.py); "observed" needs a cited capture; fun or engagement is only ever a playtest hypothesis;
   a review is current only for its commit, vision version and evidence fingerprints; never rewrite `history/vision/` or `history/creative/` (`docs/creative-review.md`).
-- The Gameplay Design Review (`global/skills/gameplay-review/`, `docs/gameplay-review.md`) is optional advice in one short file: only when a
+- The Gameplay Design Review (`global/skills/gameplay-review/`, `docs/gameplay-review.md`) is optional advice in one short file plus a drawer of experiments: only when a
   person asks, played before judged, at most three changes and often none, never a score, criterion, gate, production task or edit to a game. Its
-  text is GITCRAFT's own: nothing copied from the unlicensed reference it was inspired by.
+  text is GITCRAFT's own: nothing copied from the unlicensed references it was inspired by (docs/toolchain-evaluation.md).
+- The experiments (`gameplay-review/references/experiments.md`, also used by `playcraft` and `flagship`) are chosen by the session from what one game made it
+  suspect, usually one or two and often none. They never become a checklist, a genre-to-test table a tool runs, a criterion, a gate or a production task;
+  a bot's result is never written up as what people can do or enjoy.
 - Creative Intention opens `global/CLAUDE.md`, ahead of the tools, so every project has it. It is the person's own text: change its words only when
   they ask. It is a philosophy: no checklist, criterion, score, gate, work order or skill is ever made from it.
 - Design guidance lives in the on-demand `ui-design` skill (`global/skills/ui-design/`, `docs/design.md`); the project's own art

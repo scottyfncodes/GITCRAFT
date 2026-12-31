@@ -1,6 +1,6 @@
 # Toolchain evaluation: third-party Claude Code skills (2026-11)
 
-Later additions: [game-dev-skills](#game-dev-skills-2026-12-creative-direction-adapted) (2026-12).
+Later additions: [game-dev-skills](#game-dev-skills-2026-12-creative-direction-adapted) and [Game Checks](#game-checks-2026-12-experiments-in-our-own-words) (2026-12).
 
 HaveAnApp evaluated four third-party Claude Code skills against GITCRAFT's own toolchain:
 - **Ponytail:** minimal code.
@@ -410,3 +410,32 @@ something real. It does not prove that it always will.
 - **Not known:** whether players enjoy it more, and how it runs on a real phone.
 
 Before and after, frame for frame: `docs/first-destination/` in the SCRAP TIDE repo.
+
+## Game Checks (2026-12): experiments, in our own words
+
+[50 checks for game developers](https://davidnorman.dev/game-checks/) by David Norman, read on 2026-12-31: the page, its Markdown (`checks.md`), its JSON
+(`checks.json`, 50 records of question, task, example, interpretation, genres and labels) and the prompt behind its "Copy agent prompt" button.
+
+**Licence: ideas only.** The page and the JSON say the *topics* are adapted from postmortem research by Cardinal and Bouchard
+([paper](https://doi.org/10.1016/j.dib.2026.113355), [dataset](https://zenodo.org/records/19683430)) under CC BY 4.0, and that "the exercises and diagrams are
+original to this guide". No licence is given for those, so none of its text, examples, figures or JSON is in GITCRAFT, and nothing here fetches it. We did not open
+the paper or the dataset; the CC BY claim is the page's own.
+
+**Decision: adapted** into one on-demand file, `global/skills/gameplay-review/references/experiments.md` (under 6 KB). The numbers are the site's check IDs.
+
+| Idea | Decision |
+|---|---|
+| A small test with something to observe, instead of an opinion (the whole format; its agent prompt also asks to mark what could not be tested) | **Adopted.** Our reviews already played first; they had no method for settling one open question |
+| Choice after mastery, risk priced by what you hold, rewards that change the route (1, 4, 6, 7) | **Adopted** as one experiment |
+| One tactic against everything (3) | **Adopted and extended**: also the smallest change that still counts as variety, which found the KNUCKLE HUCK line |
+| Turn a system off and finish the game (39, 42) | **Adopted**; it makes our "take it out in your head" something you do |
+| Warning time before a loss (2) | **Adopted**, measured to the last moment a move could still help, on a phone with thumbs in the way |
+| Money from crafting; charged twice after an interruption (8, 31) | **Adopted**, plus the laziest day against a full one |
+| The first minute without coaching; doing things out of order (5, 29, 30) | **Adopted.** An agent finds what the screen fails to say; a newcomer's feelings stay a question for a person |
+| Same jump at every frame rate, fast shot through a wall, cosmetic effects changing a seed (24, 25, 26) | **Adopted** as one experiment; PLAYCRAFT only read the source for a fixed step |
+| A second goal in the same room; what a character or a feature multiplies (40, 41, 43, 44) | **Adopted**, asked before any recommendation to add |
+| Colour-blind pickups, minimum hardware, device change, locked actions, tuning without a rebuild, saves (19-22, 28, 38, 47) | **Already covered** by PIXELCRAFT, PLAYCRAFT, TestCraft and the engineering standard |
+| Store page, trailers, pitch, patch notes, bug reports, build machines, plugins (9-14, 16, 23, 33-37, 45, 46, 48, 49) | **Left out.** Useful advice, but about shipping software, not about understanding the game |
+| The JSON as a catalogue the tools query, or a progress tracker | **Rejected.** No licence, and genre labels alone would turn it into a checklist. The game's own weakness picks the experiment |
+
+What it found on four games, including what it did not find: [gameplay-review.md](gameplay-review.md#tried-on-four-games-31-december-2026).

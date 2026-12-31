@@ -34,6 +34,8 @@ def markdown(card, plan=None, compare=None):
           "**inferred** = from source/docs only; **not tested** = no evidence, not scored.", ""]
     if card.get("genre_focus"):
         L += ["## What matters for this game", ""] + [f"- **{x['title']}**: " + "; ".join(x["priorities"]) for x in card["genre_focus"]] + [""]
+        tests = [f"- **{x['title']}**: " + "; ".join(x["testing"]) for x in card["genre_focus"] if x.get("testing")]
+        if tests: L += ["**Worth testing in play** (not a checklist: run the one or two that would settle this game's weakest finding)", ""] + tests + [""]
     F = card["findings"]
     L += [f"## Highest-impact opportunities ({len(F)} total)", ""]
     for f in F[:12]:
