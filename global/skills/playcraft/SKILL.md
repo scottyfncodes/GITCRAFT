@@ -37,6 +37,9 @@ Two requests, two entry points:
    playtests) and record design judgements: `playcraft_assess` with `judgements`
    (`{category, status, evidence}`; levels `observed`/`inferred` only) and the loop answers
    (`loop_answers`: every_5_seconds, after_60_seconds, ten_minutes, long_term, boredom_point, mastery).
+   Answer `long_term` with decisions, not content: `pr.unlocks` passes because unlocks exist in the source, not because owning them changes how
+   anyone plays, and "it ends" is a good answer. Before acting on a finding about prices or pay, check what the money changes; if it only
+   buys looks, scarcity is not the problem.
    Point `evidence` at the project's own test/simulation reports to add verified evidence.
    Where a high-ranked finding or a loop answer is only `inferred`, test it: "Worth testing in play" in the report lists what suits the genre, and
    `../gameplay-review/references/experiments.md` has short experiments for choice, depth, fairness, economy, onboarding, physics and scope. Pick the

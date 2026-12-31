@@ -91,7 +91,7 @@ Ten departments built from free, local tools (FFmpeg, Kokoro-82M, Blender, three
 
 Designing or refining an interface (directions to choose from, a craft floor, motion, game HUDs inside their art direction) follows the on-demand `ui-design` skill, which always defers to the project's own art direction: [docs/design.md](docs/design.md).
 
-For an opinion on a game's design, ask for a **Gameplay Design Review** (the on-demand `gameplay-review` skill): it plays the game, says what is fun, what repeats and what only that game has, and recommends one to three changes, or none when the game is done. When playing leaves a question (is one move always best, can the money be farmed, does the first minute teach?) it runs a small experiment on that game to find out. Advice only, never a required step ([docs/gameplay-review.md](docs/gameplay-review.md)).
+For an opinion on a game's design, ask for a **Gameplay Design Review** (the on-demand `gameplay-review` skill): it plays the game, says what is fun, what repeats and what only that game has, and recommends one to three changes, or none when the game is done. When playing leaves a question (is one move always best, can the money be farmed, does the choice survive the shop, does the first minute teach?) it runs a small experiment on that game to find out. Advice only, never a required step ([docs/gameplay-review.md](docs/gameplay-review.md)).
 
 When something works but isn't special, say so ("it feels flat", "make it a real leap"): the optional `flagship` skill films one real route through it, finds the one thing holding it back, makes one bold change there, and proves it on the same route ([what it did for SCRAP TIDE](docs/toolchain-evaluation.md#game-dev-skills-2026-12-creative-direction-adapted)).
 

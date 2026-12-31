@@ -48,6 +48,8 @@ paths:
 - The experiments (`gameplay-review/references/experiments.md`, also used by `playcraft` and `flagship`) are chosen by the session from what one game made it
   suspect, usually one or two and often none. They never become a checklist, a genre-to-test table a tool runs, a criterion, a gate or a production task;
   a bot's result is never written up as what people can do or enjoy.
+- Neither ever recommends progression, an economy, a longer loop or replay because a game lacks one. Those questions are for games that already promise
+  them; a game that ends, a story and a cozy place are whole without.
 - Creative Intention opens `global/CLAUDE.md`, ahead of the tools, so every project has it. It is the person's own text: change its words only when
   they ask. It is a philosophy: no checklist, criterion, score, gate, work order or skill is ever made from it.
 - Design guidance lives in the on-demand `ui-design` skill (`global/skills/ui-design/`, `docs/design.md`); the project's own art

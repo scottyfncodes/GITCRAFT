@@ -44,29 +44,39 @@ why, and name the one thing only a person playing can settle. Say which parts of
 could not reach real play at all, say that and stop: no recommendations from source alone.
 
 **Settle what you only suspect.** If a suspicion is left open and its answer would change your verdict, choose the experiment that fits this
-game from `references/experiments.md`: a choice that isn't one, a move that beats everything, a cheap death, a money loop, a first minute that
+game from `references/experiments.md`: a choice that isn't one, a move that beats everything, a cheap death, a money loop, upgrades that buy the choice away, a first minute that
 doesn't teach, physics that shift between phones, a system that may not earn its place. Usually one or two; none when nothing is open.
 
 ## 3. Trace the loop
 
 Describe it at three distances, one line each: **the moment** (seconds), **the run** (one sitting), **the return** (why open
-it again). For each: what the player decides, what they put at stake, and what is different afterwards.
+it again; an ending that lands is a complete answer). For each: what the player decides, what they put at stake, and what is
+different afterwards.
+
+Then look at the joins. A game can be good at every distance and still not carry anyone from one to the next.
+
+- **What does finishing hand you?** Take the last three things completed (a job, a wave, a room, a purchase). What could the player
+  do, reach or wonder about afterwards that they could not before? A story answers with a question, a cozy game with a place
+  that stays changed. The same list and a bigger number is the weak answer.
+- **Where does the reward land?** Follow each kind of reward to the next decision it changes, in the rules, not in its description. One that
+  changes none is a keepsake: lovely when it is offered as one, a broken promise when it is sold as help.
 
 Then find the **flat stretch**: the first point where the next minute would be the same as the last. Give its time.
 Some games never need a later minute to differ; the promise decides.
 
-## 4. Ask eight questions
+## 4. Ask what the promise depends on
 
-Only the ones the promise depends on. A question that finds nothing gets no mention, and a "no" is only a problem when
+Only those, never the whole table. A question that finds nothing gets no mention, and a "no" is only a problem when
 the promise needed a "yes".
 
 | About | Ask of this game | Weak when | Fine without it when |
 |---|---|---|---|
+| **The act itself** | Cover the score, the pay and the unlocks: does the main action still answer you, and does doing it well look or feel different from doing it badly? | The payout is the only part that notices you | It is a quiet ritual, or a kind game where every try comes out right |
 | **Agency** | Could two players reach the same place and differ because of what they chose? | Outcomes would be the same if the player had not been there | It is a ride or a story, and says so |
 | **Meaningful choice** | At the last three decisions, was the best answer different each time, and could you tell why? | One option is always right, or you are guessing | One perfect action is the whole point |
 | **Risk and reward** | Can a player choose more danger for more gain, and back out? | Danger only happens *to* them, or the greedy line is free | The promise is calm |
 | **Mastery** | What does run 20 do that run 1 could not, with nothing unlocked? | Numbers improve, the player does not | It is played once |
-| **Progression** | What is new to *do*, not just to own? | Rewards are bigger counts of the same thing | Skill or company is the progression |
+| **Progression** | What is new to *do*, not just to own, and is the game's main choice still a choice once everything is bought? | Rewards are bigger counts of the same thing, or they buy the best decision away | Skill, company or simply reaching the end is the progression |
 | **Tension and release** | Where does it tighten, where does it let go, and does the player feel the difference? | One constant pitch, however loud | Stillness is the mood |
 | **Replayability** | What makes the second run a different story? | Only the score changes, and nobody chases it | It has an ending and earns it |
 | **Emergence** | Do two rules ever combine into something nobody scripted? | Each system works in its own lane | The design is authored, puzzle by puzzle |
