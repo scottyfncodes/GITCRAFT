@@ -145,7 +145,8 @@ python3 -m production merge-gate <project folder> <pr> --merge --wait 1800
 
 It reads GitHub's record of the pull request's head commit and merges, pinned to that commit, only when the pull request is open and
 mergeable, at least one check ran, none failed, none is still running, and every job the last merged pull request ran (a hardware GPU
-job, for example) that applies to this one has reported on it. A workflow whose path or type filter leaves this pull request out is
+job, for example) that applies to this one has reported on it. A workflow run that is still queued counts as running, and being skipped is
+not passing: a check that ran on the last merged pull request and is only skipped here is waited for (one skipped there too is not). A workflow whose path or type filter leaves this pull request out is
 listed as `not_triggered` and not waited for; one with no such filter always applies. `--wait` polls while checks run; a failure ends the wait. There is no override for a failed
 or missing check; `--removed <check>` exists only for a check the pull request itself deletes, and is recorded in the result. You are
 never asked to set up branch protection for this. If you want GitHub to stop *people* from merging a failing pull request by hand,

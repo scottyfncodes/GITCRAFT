@@ -47,6 +47,7 @@ def pipeline(repo, sha, merged="identical", runs=None, statuses=None, fail=None,
         if path == f"/repos/{repo}/compare/{branch}...{sha}": return {"status": merged}
         if path.startswith(f"/repos/{repo}/commits/{sha}/check-runs"): return {"check_runs": runs if path.endswith("page=1") else []}
         if path == f"/repos/{repo}/commits/{sha}/status": return {"statuses": statuses}
+        if path.startswith(f"/repos/{repo}/actions/runs?head_sha={sha}&"): return {"workflow_runs": []}
         raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
     return fetch
 
