@@ -12,7 +12,10 @@ needed or asked for. The gate reads GitHub's own record of the pull request's he
     too (so a hardware GPU job, or any other slow or separately hosted check, cannot be skipped by merging before it
     reports). A check applies when its workflow started on this pull request, or has no path or type filter that could
     explain why it did not. A workflow whose filter left this pull request out is listed (expected.not_triggered) and
-    never waited for. A check this pull request deliberately removes is named with --removed, and the result says so.
+    never waited for. A check this pull request deliberately removes is named with --removed, and the result says so;
+  * none of those was only skipped here when it really ran there. Being skipped is not passing: a workflow that starts on
+    the push and on the pull request may skip its jobs in one while the other has yet to begin. A check that was skipped
+    there too (a job for another event or place) is no reason to wait.
 
 --merge merges through GitHub's API pinned to the head commit that was checked: if anything is pushed in between, GitHub
 refuses the merge. --wait polls until the checks settle (a failure ends the wait at once). Nothing here can be told to
@@ -50,16 +53,19 @@ def check(project, number, fetch=None, removed=()):
         if pr.get("mergeable") is False: hard.append("it conflicts with " + str(out["base"]))
         elif pr.get("mergeable") is None and not hard: soft.append("GitHub has not finished working out whether it can be merged")
         c = approvals.commit_checks(slug, out["head"], fetch)
-        out["checks"] = {k: c[k] for k in ("failed", "pending", "passed")}
+        out["checks"] = {k: c[k] for k in ("failed", "pending", "passed", "skipped")}
         if c["failed"]: hard.append("checks failed: " + ", ".join(c["failed"][:10]))
         if c["pending"]: soft.append("checks still running: " + ", ".join(c["pending"][:10]))
         if not c["names"]: soft.append("GitHub has no check on the head commit yet")
         want = _expected(slug, out["base"], int(number), fetch)
         previous = want["checks"]
         if set(previous) - set(c["names"]) - set(removed or ()): want = _applicable(slug, pr, want, fetch)
-        out["expected"] = {k: v for k, v in want.items() if k != "workflows"}
+        out["expected"] = {k: v for k, v in want.items() if k not in ("workflows", "sha")}
         missing = sorted(set(want["checks"]) - set(c["names"]) - set(removed or ()))
         if missing: soft.append(f"not reported yet: {', '.join(missing)} (ran on #{want['from']}, the last pull request merged into {out['base']})")
+        skipped = set(want["checks"]) & set(c["skipped"]) - set(removed or ())
+        if skipped: skipped -= set(approvals.commit_checks(slug, want["sha"], fetch)["skipped"])
+        if skipped: soft.append(f"only skipped here, not passed: {', '.join(sorted(skipped))} (ran on #{want['from']}, the last pull request merged into {out['base']})")
         unknown = sorted(set(removed or ()) - set(previous))
         if unknown: hard.append("--removed names a check the last merged pull request did not have: " + ", ".join(unknown))
     except urllib.error.HTTPError as e:
@@ -73,7 +79,7 @@ def check(project, number, fetch=None, removed=()):
 
 
 def _expected(slug, base, number, fetch):
-    """{from, checks, workflows: {id: {path, jobs}}}: the jobs GitHub ran for the last pull request merged into this base (its pull_request workflow runs:
+    """{from, sha, checks, workflows: {id: {path, jobs}}}: the jobs GitHub ran for the last pull request merged into this base (its pull_request workflow runs:
     a job that ran on that commit for another reason, such as a push to its branch, is not something a pull request owes).
     Commit statuses are left out: hosts name them per deployment, and their failure is caught on this pull request's own head."""
     for pr in fetch(f"/repos/{slug}/pulls?state=closed&base={base}&sort=updated&direction=desc&per_page=30") or []:
@@ -82,8 +88,8 @@ def _expected(slug, base, number, fetch):
             for run in fetch(f"/repos/{slug}/actions/runs?head_sha={pr['head']['sha']}&event=pull_request&per_page=100").get("workflow_runs") or []:
                 w = flows.setdefault(run.get("workflow_id"), {"path": str(run.get("path") or "").split("@")[0], "jobs": set()})
                 for job in fetch(f"/repos/{slug}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs") or []: w["jobs"].add(job.get("name"))
-            return {"from": pr["number"], "checks": sorted(set().union(*(w["jobs"] for w in flows.values()))), "workflows": flows}
-    return {"from": None, "checks": [], "workflows": {}}
+            return {"from": pr["number"], "sha": pr["head"]["sha"], "checks": sorted(set().union(*(w["jobs"] for w in flows.values()))), "workflows": flows}
+    return {"from": None, "sha": None, "checks": [], "workflows": {}}
 
 
 def _applicable(slug, pr, want, fetch):

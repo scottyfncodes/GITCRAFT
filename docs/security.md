@@ -78,8 +78,8 @@ commit status on it passed, and, from the live URL, that it serves this build; a
 since the release was evaluated. GITCRAFT records it as a routine release with that evidence, never as an approval.
 The control that matters for these releases is the repository's: who may merge to the branch that deploys, and which
 checks it requires. GITCRAFT's own part of that control is the merge gate (`python3 -m production merge-gate`, `production/mergegate.py`):
-the agent merges only through it, and it merges only a pull request whose every check has passed, pinned to the commit
-it checked, with no override. It needs no repository setting, so branch protection is never a prerequisite and the
+the agent merges only through it, and it merges only a pull request whose every check has passed (one still queued, or
+skipped where it ran before, has not), pinned to the commit it checked, with no override. It needs no repository setting, so branch protection is never a prerequisite and the
 person is never asked to configure it. What the gate cannot do is bind other people: someone with write access can
 still merge a failing pull request in GitHub's own interface. Branch protection is the only thing that stops that, and
 it stays the owner's optional choice; without it, such a merge is caught afterwards (the default branch's checks fail

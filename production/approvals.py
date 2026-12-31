@@ -175,10 +175,12 @@ BAD = ("failure", "timed_out", "cancelled", "action_required", "startup_failure"
 
 
 def commit_checks(slug, sha, fetch=None):
-    """{failed, pending, passed, names}: every check run and commit status GitHub has for a commit. A check that was run
-    again is judged by its latest run. Raises what fetch raises."""
+    """{failed, pending, passed, skipped, names}: every check run and commit status GitHub has for a commit. A check that was
+    run again is judged by its latest run. `skipped`: the checks that did nothing here but be skipped; they never count as
+    passed. A workflow run GitHub has started whose jobs it has not listed yet (queued behind another run, say) is pending
+    under the workflow's name. Raises what fetch raises."""
     fetch = fetch or _fetch
-    out = {"failed": [], "pending": [], "passed": 0, "names": []}
+    out = {"failed": [], "pending": [], "passed": 0, "skipped": [], "names": []}
     runs, page = [], 1
     while page <= 10:
         got = fetch(f"/repos/{slug}/commits/{sha}/check-runs?per_page=100&page={page}").get("check_runs") or []
@@ -192,7 +194,12 @@ def commit_checks(slug, sha, fetch=None):
         out["names"].append(r.get("name"))
         if r.get("status") != "completed": out["pending"].append(r.get("name"))
         elif r.get("conclusion") in BAD: out["failed"].append(f"{r.get('name')}: {r.get('conclusion')}")
-        else: out["passed"] += 1
+        elif r.get("conclusion") != "skipped": out["passed"] += 1
+    ran = {r.get("name") for r in latest.values() if r.get("conclusion") != "skipped"}
+    out["skipped"] = sorted({r.get("name") for r in latest.values()} - ran)
+    listed = {(r.get("check_suite") or {}).get("id") for r in latest.values() if r.get("status") != "completed"}
+    for run in fetch(f"/repos/{slug}/actions/runs?head_sha={sha}&per_page=100").get("workflow_runs") or []:
+        if run.get("status") != "completed" and run.get("check_suite_id") not in listed: out["pending"].append(f"{run.get('name')} (workflow)")
     for st in fetch(f"/repos/{slug}/commits/{sha}/status").get("statuses") or []:
         out["names"].append(st.get("context"))
         if st.get("state") in ("failure", "error"): out["failed"].append(f"{st.get('context')}: {st.get('state')}")

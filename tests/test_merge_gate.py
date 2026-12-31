@@ -23,9 +23,10 @@ GREEN = [CR("test"), CR("test (hardware GPU)", id=2), CR("test (live site)", con
 class GitHub:
     """One open pull request (#7) on main; #6 was the last one merged, and ran test, the GPU job and the live-site job."""
     def __init__(self, runs=None, statuses=None, pr=None, fail=None, previous=("test", "test (hardware GPU)", "test (live site)"),
-                 build=None, started=(1,), age=3600):
+                 build=None, started=(1,), age=3600, ran=None, flows=()):
         # build: the text of a second workflow, build.yml, which ran on #6 (None: there is none; "" : this pull request deletes it)
-        self.build, self.started, self.age = build, started, age
+        # ran: the check runs of #6's commit; flows: more workflow runs on this pull request's commit
+        self.build, self.started, self.age, self.ran, self.flows = build, started, age, GREEN if ran is None else ran, list(flows)
         self.runs = GREEN if runs is None else runs
         self.statuses = [{"context": "Vercel", "state": "success"}] if statuses is None else statuses
         self.pr = {"number": 7, "state": "open", "draft": False, "merged": False, "mergeable": True, "title": "Fix", "head": {"sha": HEAD}, "base": {"ref": "main"}, **(pr or {})}
@@ -40,12 +41,15 @@ class GitHub:
             return [{"number": 7, "merged_at": None, "head": {"sha": HEAD}}, {"number": 5, "merged_at": None, "head": {"sha": "c" * 40}},
                     {"number": 6, "merged_at": "2026-01-01T00:00:00Z", "head": {"sha": PREV}}] if self.previous is not None else []
         if path.startswith(f"/repos/{SLUG}/commits/{HEAD}/check-runs"): return {"check_runs": self.runs if path.endswith("page=1") else []}
+        if path.startswith(f"/repos/{SLUG}/commits/{PREV}/check-runs"): return {"check_runs": self.ran if path.endswith("page=1") else []}
+        if path == f"/repos/{SLUG}/commits/{PREV}/status": return {"statuses": []}
         if path == f"/repos/{SLUG}/commits/{HEAD}/status": return {"statuses": self.statuses}
         if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={PREV}&event=pull_request"): 
             return {"workflow_runs": [{"id": 70, "workflow_id": 1, "path": ".github/workflows/tests.yml"}]
                     + ([{"id": 71, "workflow_id": 2, "path": ".github/workflows/build.yml"}] if self.build is not None else [])}
         if path.startswith(f"/repos/{SLUG}/actions/runs/71/jobs"): return {"jobs": [{"name": "photocraft"}, {"name": "release gate"}]}
-        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={HEAD}&per_page"): return {"workflow_runs": [{"id": 80 + w, "workflow_id": w} for w in self.started]}
+        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={HEAD}&per_page"): return {"workflow_runs": [{"id": 80 + w, "workflow_id": w, "name": f"w{w}", "status": "completed"} for w in self.started] + self.flows}
+        if path.startswith(f"/repos/{SLUG}/actions/runs?head_sha={PREV}&per_page"): return {"workflow_runs": []}
         text = {"tests": "on: [push, pull_request]\njobs: {}\n", "build": self.build}.get(path.split("/")[-1].split(".yml?ref=" + HEAD)[0])
         if text: return {"content": base64.encodebytes(text.encode()).decode()}
         if path.startswith(f"/repos/{SLUG}/actions/runs/70/jobs"): return {"jobs": [{"name": n} for n in self.previous]}
@@ -99,6 +103,38 @@ g, gh = gate(runs=twin, previous=("test",))
 check("a skipped job in one workflow run never hides the same job still running in another", not g["ok"] and g["waiting"] and not gh.merges and "play" in " ".join(g["why"]), g)
 g, gh = gate(runs=[GREEN[0], GREEN[1], CR("play", conclusion="failure", id=5, suite=1), CR("play", conclusion="skipped", id=9, suite=2)], previous=("test",))
 check("nor the same job failed in another", not g["ok"] and not g["waiting"] and not gh.merges, g)
+
+# SNOW PATROL #79: the push's run was still queued with no jobs listed, so all GitHub showed of play was the pull request's
+# skipped copy, and the gate merged on it 48 seconds after the push
+OWED = ("test", "test (hardware GPU)", "play")
+SIX = [*GREEN[:2], CR("play", id=5, suite=1), CR("play", conclusion="skipped", id=9, suite=2)]      # #6: it ran on the push
+SEEN = [*GREEN[:2], CR("play", conclusion="skipped", id=19, suite=12)]                              # #7: only the skipped copy
+QUEUED = {"id": 99, "workflow_id": 3, "name": "qa", "status": "pending", "check_suite_id": 11}
+g, gh = gate(runs=SEEN, previous=OWED, ran=SIX, flows=[QUEUED])
+check("a workflow run that is queued and has no jobs yet is waited for, not hidden by its skipped copy",
+      not g["ok"] and g["waiting"] and not gh.merges and "qa" in " ".join(g["checks"]["pending"]), g)
+g, gh = gate(runs=SEEN, previous=OWED, ran=SIX)
+check("before GitHub lists that run at all: a check that ran on the last merged pull request and is only skipped here has not passed",
+      not g["ok"] and g["waiting"] and not gh.merges and "only skipped here, not passed: play" in " ".join(g["why"]) and g["checks"]["passed"] == 3, g)
+g, gh = gate(runs=SEEN, previous=None, flows=[QUEUED])
+check("the queued run is waited for in a repository's first pull request too", not g["ok"] and g["waiting"] and not gh.merges, g)
+g, gh = gate(runs=[*SEEN, CR("play", id=15, suite=11)], previous=OWED, ran=SIX)
+check("once it has really passed in one run, its skipped copy in the other does not matter: green merges", g["ok"] and g["merged"], g)
+g, gh = gate(runs=[*SEEN, CR("play", conclusion="failure", id=15, suite=11)], previous=OWED, ran=SIX)
+check("and when it failed there, the refusal is final", not g["ok"] and not g["waiting"] and not gh.merges, g)
+gh = GitHub(runs=SEEN, previous=OWED, ran=SIX, flows=[QUEUED]); polls = []
+def goes_on(s):   # the queued run starts, then passes
+    polls.append(s); done = len(polls) > 1
+    gh.flows = [{**QUEUED, "status": "completed" if done else "in_progress"}]
+    gh.runs = SEEN + [CR("play", id=15, suite=11, **({} if done else {"status": "in_progress", "conclusion": None}))]
+g = mergegate.run(SLUG, 7, merge=True, wait=600, fetch=gh.fetch, put=gh.put, sleep=goes_on)
+check("--wait: queued, then running, then passed: it merges by itself, and only then", g["merged"] and len(polls) == 2 and len(gh.merges) == 1, (g, polls))
+gh = GitHub(runs=[*GREEN[:2], CR("play", status="in_progress", conclusion=None, id=15, suite=11)], flows=[{**QUEUED, "status": "in_progress"}])
+g = mergegate.check(SLUG, 7, gh.fetch)
+check("a run whose jobs are listed is named by them, once", g["checks"]["pending"] == ["play"], g["checks"])
+g, gh = gate()
+check("a check skipped on the last merged pull request too does not block, and is not counted as passed",
+      g["merged"] and g["checks"]["passed"] == 3 and g["checks"]["skipped"] == ["test (live site)"], g)
 
 # waiting: the checks finish while the gate polls
 gh = GitHub(runs=[GREEN[0], CR("test (hardware GPU)", status="in_progress", conclusion=None, id=2), GREEN[2]])

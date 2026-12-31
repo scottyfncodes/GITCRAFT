@@ -23,7 +23,7 @@ paths:
   fun (the direction's playtest questions are listed as open, under "Needs a person"); v1 plans get no direction or baseline task
   (`docs/direction.md`, `acceptance/assignments/`).
 - `tests/test_merge_gate.py` must pass after any change to `production/mergegate.py` or `approvals.commit_checks`: the gate never merges a
-  pull request with a failed, running or missing check, has no override, merges pinned to the commit it checked, and never requires or asks
+  pull request with a failed, queued, running, missing or unexpectedly skipped check, has no override, merges pinned to the commit it checked, and never requires or asks
   for a repository setting (branch protection, rulesets, environments); guidance in `global/` must keep telling the agent to merge only through it.
 - `tests/test_gaps.py` must pass after any change to `production/live.py`, `production/web/`, the starters (`production/kit/starters`),
   feature checks, backend/analytics/native decisions or the native icon sets; `verify-live` never records a deployment live
