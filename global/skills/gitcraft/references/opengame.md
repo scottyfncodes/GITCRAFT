@@ -1,16 +1,20 @@
-# OpenGame characters: rigged 3D people and creatures, ready to animate
+# OpenGame characters: stand-ins and reference, not our cast
 
 The [OpenGame Game Character Database](https://opengame.io/gcd) has about 2,400 original rigged characters and 168 animations
 that play on any of them. It is a free third-party service with no key, connected as the MCP server `opengame-characters`.
+**Use it to prototype and to learn from, not as the source of a game's characters**: borrow the technology, never the identity. These are
+somebody else's people, and any other game can have the same ones.
 It is optional: nothing in GITCRAFT depends on it, and it adds no check. If it cannot be reached, use the other routes below.
 
 ## When to use it
 
 | The game needs | Use |
 |---|---|
-| A humanoid hero, villain, companion or shopkeeper, fast, with real motion | **OpenGame** |
+| A stand-in, to find out whether an idea plays before anyone designs the real character | **OpenGame** |
+| To see how a good rig, its proportions or a clip set is put together | **OpenGame**, looked at and not shipped |
+| A character players will meet in a finished game | One of our own: MeshCraft / ForgeCraft, rigged with `animcraft_autorig`. Ship an OpenGame one only if the person chooses that, knowing it is not theirs alone |
 | A character it already has, or one with its own established design | Keep it. **Never replace a custom character unless the person asked for that** |
-| Better motion for a custom character | Keep the character. Clips fit it as they are only if its bones have Mixamo names (`mixamorig:Hips`…); otherwise `animcraft_retarget` |
+| Better motion for a custom character | Keep the character, and fit the motion to it: `motion.md`. OpenGame's clips fit as they are only if its bones have Mixamo names (`mixamorig:Hips`…); otherwise `animcraft_retarget` |
 | A character in the game's own signature style, or many on screen at once | MeshCraft / ForgeCraft |
 | Animals, vehicles, props | MeshCraft, or Sculta (`sculta.md`) |
 
@@ -23,7 +27,8 @@ Read the game's art direction first, then map it to a `style`: `stylized-3d`, `a
   nothing), so filter first and then look at the pictures. A `not_understood` in the answer means that filter was ignored.
 - `get_character` shows a picture. Compare it with a screenshot of the game: proportions, palette, level of detail, outline.
   If nothing fits, say so and build one instead; a near miss looks worse than a simple character in the right style.
-- Offer the person two or three with their `page` links when the character is important to the game.
+- Mark a stand-in as one where the game keeps its notes, so nobody mistakes it for the design.
+- If the person wants to ship one, offer two or three with their `page` links.
 
 To bring it closer: draw it with the game's own material (`new MeshToonMaterial({ map: old.map, gradientMap: ramp })` in a toon
 game) and recolour the texture to the palette. The licence allows changes made for your game.

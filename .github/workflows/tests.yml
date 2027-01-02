@@ -72,6 +72,9 @@ jobs:
       - name: Understanding the assignment, creative direction first, before/after comparisons, tools
         run: python3 tests/test_understanding.py
 
+      - name: Motion fitted to our own characters (the gitcraft skill's optional motionfit script)
+        run: node tests/test_motionfit.mjs
+
       - name: Starters, feature checks, backend, native icons, Pulse, verify-live
         run: python3 tests/test_gaps.py
 

@@ -35,7 +35,8 @@ library. They have no network.
 | 3D asset from a brief (props, characters, ships, islands, scenes) | forgecraft `route` → `generate` | meshcraft (templates, profiles), filmcraft/designcraft (showcase) |
 | Precise 3D build with a project palette and engine profile | meshcraft `run_pipeline` | forgecraft `library_export` |
 | One-off hard-surface 3D object (vehicle, machine, building, sign, prop) no template makes | Sculta through `npx`, nothing to install: `references/sculta.md` in this skill | meshcraft (when it needs a rig, sockets or baked textures) |
-| Rigged, animated 3D character fast, when the game has no design of its own for it (never to replace a custom character unasked) | `opengame-characters` MCP (optional, third party): `references/opengame.md` in this skill, for style match, phone-size GLB, clips and the licence | meshcraft / animcraft (own characters, retargeting) |
+| Motion for a character the game already has: everyday work, gestures, balance, busy NPCs, or a jointed 2D figure | `scripts/motionfit.mjs` in this skill, nothing to install: `references/motion.md` | animcraft (signature acting, mocap), the game's own tools in their hands |
+| A stand-in 3D character for a prototype, or a rig to learn from (not the source of a game's cast, and never to replace a custom character unasked) | `opengame-characters` MCP (optional, third party): `references/opengame.md` in this skill, for style match, phone-size GLB, clips and the licence | meshcraft / animcraft (the real character) |
 | Sound effects, ambience loops, adaptive music + MIDI, voice lines, loudness, loops, OGG/MP3 | studiocraft `audiocraft_*` | cinematiccraft (trailer music bed) |
 | Rig a character, procedural clips, retarget Mixamo/BVH, mocap from video or a photo, physics, sprite sheets | studiocraft `animcraft_*` | meshcraft/forgecraft (the model), testcraft (playback) |
 | Terrain/islands, heightmaps + splatmaps, scatter, caves, skyboxes, ocean normals; CC0 HDRIs and models (`worldcraft_hdri`, `worldcraft_fetch_model`: Poly Haven) | studiocraft `worldcraft_*` | materialcraft (ground textures), cinematiccraft (flyover) |
@@ -54,6 +55,10 @@ library. They have no network.
 | Not sure which department | studiocraft `route` / forgecraft `department_route` | — |
 | A whole game, app, site or asset pack from one master prompt | studiocraft `production_plan` → `production_decide` (the person approves the blueprint) → `production_run` (the `produce` skill) | every department, gated and integrated; an approved app icon, the HaveAnApp credit and proportionate engineering checks |
 | An idea to explore before building ("is this worth making?") | studiocraft `production_idea` → `production_recon` (quick/deep, evidence-bound) → `production_promote` | Recon report, Build / Pivot / Park |
+
+**Borrow the technology, never the identity.** Rigs, inverse kinematics, physics, motion data, terrain generation and rendering can come from
+anywhere with a clear licence. The characters, places, palette and the way the important people move are made for this game.
+The reasoning, and what the workshop has: `docs/original-art.md` in the GITCRAFT repo (`~/.gitcraft/runtime/docs/` where installed).
 
 Typical projects:
 - **New game:** decide 2D vs 3D from the engine; then key art, sprites or 3D

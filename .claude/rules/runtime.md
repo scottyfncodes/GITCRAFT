@@ -31,6 +31,9 @@ paths:
 - `tests/test_global.sh` must pass after any change to install, registration,
   `global/` or the launcher (it installs into a fresh HOME and uses the tools
   from a separate project; it tests the committed branch).
+- `node tests/test_motionfit.mjs` must pass after any change to `global/skills/gitcraft/scripts/motionfit.mjs` (docs/original-art.md): Node only, no dependency, it never
+  writes to the character, and it stays optional: no server, gate, score, criterion or production task uses it. Never commit a motion library, a clip made from one, or any
+  third-party character (the Ajian AC02 character never enters this repo or a pipeline at all).
 - Tool list lives in `scripts/tools.sh`; the workflow matrix and
   `scripts/mcp.sh` need updating to match if you add one.
 - `tests/test_hardening.py` must pass after any change to `scripts/guard.py` or `ui/server.py` (docs/tech-debt.md).
