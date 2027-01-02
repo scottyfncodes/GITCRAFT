@@ -763,7 +763,8 @@ def consistency(caps, C):
     by_screen = defaultdict(dict)
     for c in caps: by_screen[c.screen][c.viewport] = c
     for s, vs in by_screen.items():
-        words = {vp: set(re.findall(r"[a-z]{4,}", (c.dom.get("text") or "").lower())) for vp, c in vs.items()}
+        # words_seen: where the sizes disagreed, the probe watched every size for a few seconds (text that changes by itself is not missing)
+        words = {vp: set(c.raw.get("words_seen") or re.findall(r"[a-z]{4,}", (c.dom.get("text") or "").lower())) for vp, c in vs.items()}
         allw = set().union(*words.values()) if words else set()
         if allw and len(words) >= 2:
             worst = min(len(w) / len(allw) for w in words.values())
