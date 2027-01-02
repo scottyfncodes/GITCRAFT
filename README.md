@@ -93,6 +93,8 @@ Designing or refining an interface (directions to choose from, a craft floor, mo
 
 For an opinion on a game's design, ask for a **Gameplay Design Review** (the on-demand `gameplay-review` skill): it plays the game, says what is fun, what repeats and what only that game has, and recommends one to three changes, or none when the game is done. When playing leaves a question (is one move always best, can the money be farmed, does the choice survive the shop, does the first minute teach?) it runs a small experiment on that game to find out. Advice only, never a required step ([docs/gameplay-review.md](docs/gameplay-review.md)).
 
+What we borrow and what we make ourselves, with the optional tool that fits everyday motion to a game's own characters: [original art, shared foundations](docs/original-art.md).
+
 When something works but isn't special, say so ("it feels flat", "make it a real leap"): the optional `flagship` skill films one real route through it, finds the one thing holding it back, makes one bold change there, and proves it on the same route ([what it did for SCRAP TIDE](docs/toolchain-evaluation.md#game-dev-skills-2026-12-creative-direction-adapted)).
 
 ForgeCraft discovers and routes to them (`departments`, `department_route`, `department_run`). Docs: [docs/studio.md](docs/studio.md); how each tool was chosen, licensed and verified: [docs/studio-acquisition.md](docs/studio-acquisition.md). Proofs: `acceptance/studio/`. Test: `tests/test_studio.py`.
@@ -169,7 +171,7 @@ When the install finishes, the two servers announce their full tool lists (`tool
 |---|---|
 | `GITCRAFT_STUDIO=0` | no Studio departments |
 | `GITCRAFT_STUDIO_VOICE=0` | no voice model (`audiocraft_voice` reports blocked) |
-| `GITCRAFT_OPENGAME=0` | leaves out the `opengame-characters` server (OpenGame's free rigged 3D characters, a remote third-party MCP) |
+| `GITCRAFT_OPENGAME=0` | leaves out the `opengame-characters` server (OpenGame's free rigged 3D characters, for prototypes and reference; a remote third-party MCP) |
 
 Other large runtimes are on demand in the same way, in the session that needs them: `install-studio.sh mocap` (`animcraft_mocap`, ~440 MB), `install-studio.sh music` (ACE-Step, ~10 GB). An action that needs one reports `blocked` with the command.
 
