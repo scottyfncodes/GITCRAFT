@@ -328,6 +328,31 @@ ok, r = c.call("pixelcraft_audit", {"target": st, "viewports": ["iphone17", "iph
 check("probe: ...and the same layer that never leaves is still reported: its controls are covered",
       ok and isinstance(r, dict) and any("intro" in str(o.get("measured", {}).get("covered_by")) for o in (obscured(f"{ws}/stuck") or [])), (r.get("error") if isinstance(r, dict) else r, obscured(f"{ws}/stuck")))
 
+# ---------------------------------------------------------------- text that changes by itself is not text missing at a size
+# (the certification's reference game ends by itself 1.1 to 1.4 s after loading, sooner on a shorter screen, and its HUD then adds
+# "press to restart": read before the end on one size and after it on another, the same game scored 75.7, then 81.2)
+def round_app(name, css=""):
+    d = os.path.join(ws, name); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "index.html"), "w").write(
+        "<!doctype html><html lang=en><head><meta name=viewport content='width=device-width, initial-scale=1'><title>Round</title>"
+        f"<style>body{{margin:0;font:16px system-ui}}main{{padding:24px}}{css}</style></head><body><main><h1>Best score</h1><p id=hud>Ready</p>"
+        "<p class=extra>Yesterday sunrise harbour lantern</p></main>"
+        "<script>setTimeout(()=>{document.getElementById('hud').textContent='Ready, press anywhere for another round'},innerWidth<600?200:2600)</script></body></html>")
+    return d
+
+
+def parity(out):
+    try: A = json.load(open(os.path.join(out, "audit.json")))
+    except (OSError, ValueError): return None
+    return [o for f in A.get("findings", []) if f["id"] == "resp.content_missing" for o in f.get("occurrences", [])]
+
+
+for name, css, want, label in (("round_app", "", False, "probe: words that arrive later on one size than on another are seen on both, so nothing is reported missing"),
+                               ("hiding_app", "@media(max-width:600px){.extra{display:none}}", True, "probe: ...and words a phone never shows are still reported, on a page that also changes by itself")):
+    ok, r = c.call("pixelcraft_audit", {"target": round_app(name, css), "viewports": ["iphone17", "iphone13", "desktop"], "out_dir": f"{ws}/{name}_out"}, timeout=900)
+    miss = parity(f"{ws}/{name}_out")
+    check(label, ok and isinstance(r, dict) and r.get("status") == "ok" and miss is not None and bool(miss) == want and all(o["viewport"].startswith("iphone") for o in miss), (r.get("error") if isinstance(r, dict) else r, miss))
+
 # ---------------------------------------------------------------- a canvas game: measured as a game, not a form
 if not QUICK:
     game = os.path.join(ws, "arcade_dodge"); shutil.rmtree(game, ignore_errors=True); shutil.copytree(os.path.join(HERE, "fixtures", "playcraft", "arcade_dodge"), game)

@@ -537,6 +537,31 @@ async function capture(browser, ctxOpts, vp, screens, R) {
   return out;
 }
 
+// Every size is captured once, each at its own moment. A page that changes its own text (a round that ends, a banner that
+// turns) then reads as text missing at a size. So when the sizes disagree, the screen is opened again at all of them and
+// watched for a few seconds: a size that shows a word at any point has it, and only a word it never shows is missing.
+const TEXT_WATCH = req.text_watch_ms ?? 4000;
+const wordsOf = (text) => (text || '').toLowerCase().match(/[a-z]{4,}/g) || [];   // as measure.py counts them
+
+async function watchText(browser, opts, vps, screens, caps, R) {
+  for (const sc of screens) {
+    const seen = caps.filter((c) => c.screen === sc.name && c.dom).map((c) => ({ rec: c, vp: vps.find((v) => v.name === c.viewport), words: new Set(wordsOf(c.dom.text)) }));
+    const all = new Set(seen.flatMap((s) => [...s.words]));
+    if (seen.length < 2 || !all.size || Math.min(...seen.map((s) => s.words.size)) / all.size >= 0.95) continue;   // 95% is already full marks
+    await Promise.all(seen.map(async (s) => {
+      const ctx = await browser.newContext(opts(s.vp));
+      try {
+        const page = await ctx.newPage(); await route(page, R); page.on('dialog', (d) => d.dismiss().catch(() => {}));
+        if (await reach(page, sc, s.vp.mobile)) return;
+        for (const end = Date.now() + TEXT_WATCH; Date.now() < end; await page.waitForTimeout(100)) {
+          for (const w of wordsOf(await page.evaluate(() => (document.body?.innerText || '').replace(/\s+/g, ' ').slice(0, 4000)))) s.words.add(w);
+        }
+        s.rec.words_seen = [...s.words].sort();
+      } catch { /* the page went away while it was watched: its capture stands */ } finally { await ctx.close(); }
+    }));
+  }
+}
+
 async function states(page, dom, vp) {
   const ctrls = dom.els.filter((e) => e.inter && e.k !== 'region').filter((e) => !e.off && !e.obs);
   // one sample per visual variant (style signature + kind), so equivalent controls are tested once
@@ -622,6 +647,7 @@ try {
   else screens = screens.map((s, i) => ({ depth: s.depth ?? (i === 0 ? 0 : 1), steps: [], ...s }));
   const caps = [];
   for (const vp of vps) caps.push(...await capture(browser, opts(vp), vp, screens, R));
+  await watchText(browser, opts, vps, screens, caps, R);
   // journeys: given ones, else automatic ones (reach each discovered screen; the entry screen's most prominent action)
   let js = req.journeys && req.journeys.length ? req.journeys : screens.filter((s) => s.depth > 0).map((s) => ({ name: `reach ${s.name}`, auto: true, steps: s.steps.length ? s.steps : (s.link_steps || [{ goto: s.path }]) }));
   const jvps = vps.filter((v) => req.journey_viewports ? req.journey_viewports.includes(v.name) : (v === primary || (!v.mobile && v.width >= 1200))).slice(0, 2);
