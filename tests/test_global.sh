@@ -81,7 +81,7 @@ check "Creative Intention reaches every project, ahead of the tools" \
   '[[ "$(grep -m1 "^## " <(sed -n "/GITCRAFT:BEGIN/,\$p" "$HOME/.claude/CLAUDE.md"))" == "## Creative Intention" ]] && grep -q "someone cared enough to make it" "$HOME/.claude/CLAUDE.md"'
 check "gitcraft skill installed at user level, with its Sculta guide" '[[ -f "$HOME/.claude/skills/gitcraft/SKILL.md" && -f "$HOME/.claude/skills/gitcraft/references/sculta.md" ]]'
 check "its motion guide and the script it names are installed, and the script runs with Node alone" \
-  '[[ -f "$HOME/.claude/skills/gitcraft/references/motion.md" ]] && (cd /tmp && node "$HOME/.claude/skills/gitcraft/scripts/motionfit.mjs" 2>&1 | grep -q "^motionfit: usage")'
+  '[[ -f "$HOME/.claude/skills/gitcraft/references/motion.md" && "$(node "$HOME/.claude/skills/gitcraft/scripts/motionfit.mjs" 2>&1)" == "motionfit: usage"* ]]'
 check "opengame-characters is registered as an optional remote server, with its guide" \
   'grep -q "https://characters.opengame.io/mcp" "$HOME/.claude.json" && [[ -f "$HOME/.claude/skills/gitcraft/references/opengame.md" ]]'
 check "playcraft skill installed at user level" '[[ -f "$HOME/.claude/skills/playcraft/SKILL.md" ]]'
